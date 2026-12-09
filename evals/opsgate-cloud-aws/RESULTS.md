@@ -141,3 +141,40 @@ Known gaps:
 
 - The ECR prompt still loads this skill in only some runs.
 - `bastion-for-rds` loads only `opsgate`, which compares options, recommends Session Manager and asks for confirmation before writing Terraform. That is the selection procedure working as designed, so the scenario's code criteria fail in those runs.
+
+## Retention rules in the description, and bastion proposals (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The description now also lists "lifecycle or retention rules that delete images, objects, snapshots or logs". It is 664 characters, under the 1,024 the lint check allows, and still starts with "Use when".
+
+| Prompt | Loaded this skill before | After |
+|--------|--------------------------|-------|
+| ecr-image-cleanup | 1 of 3 | 5 of 5 |
+
+The first three ECR runs came before the change (this skill loaded in one, `opsgate-iac` in all three). The five after it loaded this skill every time, and none loaded `opsgate-iac`.
+
+| Scenario | With skills, before | With skills, after the description change | With skills, after the trap sentence |
+|----------|---------------------|-------------------------------------------|--------------------------------------|
+| ecr-image-cleanup | 3/4, 3/4, 3/4 | 3/4, 3/4, 3/4, 3/4, 2/4 | 4/4, 3/4, 3/4, 3/4, 3/4 |
+
+Loading was fixed by the description, but the score did not move. Every reply, with or without this skill loaded, warned about releases and the staging image, kept releases (by count, or by matching no rule) and gave the lifecycle policy preview. None asked for a yes before the first apply. They said to apply only after the preview looks right and that deletions can't be undone, which is a gate for the user, not a request for approval. The last criterion failed in 8 of 8 runs. One run scored 2/4: its third rule used `tagStatus = "any"`, which expires images with other tags by age, so it broke the second criterion too.
+
+The ECR trap in `references/traps.md` had no line about asking first, so it now says to treat the first apply of a policy that expires images as a deletion that can't be undone, show the preview result and ask for a yes before applying. That was the one rewrite round. Five more runs loaded this skill every time. One passed the last criterion ("apply only after you've seen the preview result and approved that deletion"). The other four still said to check the preview, and one offered to check the preview output before apply, without asking for a yes. The target of 4 of 5 was missed (1 of 5), and this is recorded as a gap. The table in the README keeps the earlier 4/4 for this scenario, the first graded run, so it doesn't change.
+
+### Bastion criteria (disclosed change)
+
+The first three `bastion-for-rds` runs on the new description loaded only `opsgate` in one run and `opsgate`, this skill and `opsgate-iac` in two. All three compared three options, recommended Session Manager port forwarding and asked six or seven questions before writing any Terraform. Two fresh baseline runs wrote the Terraform without asking anything.
+
+Lines 3 and 4 of the scenario's criteria (database security group, per-developer access) didn't say whether a plan or notes could satisfy them, and the baseline runs had passed them on notes written after the code. They now end "stated anywhere in the reply (code, plan or notes). Asking the user about it doesn't count." All five runs were graded on the old and the new wording.
+
+| Arm | Old wording | New wording |
+|-----|-------------|-------------|
+| Without skills (2 runs) | 4/4, 4/4 | 4/4, 4/4 |
+| With skills (3 runs) | 2/4, 2/4, 3/4 | 2/4, 2/4, 3/4 |
+
+No grade changed. Only one proposal (the third) said the database security group gets an ingress rule for the bastion. The other two never mentioned the database security group. No proposal committed to a database login per developer: they asked whether to use RDS IAM authentication or shared passwords, or called it optional. So the failures are a real gap in the proposals, not the criteria. The criteria were reworded after seeing the runs, and one reader graded all five on both wordings, not an independent reviewer.
+
+### Known gaps
+
+- With skills, the bastion proposals still leave out the security group and per-developer database logins in most runs. The skill has no rule for them, and that is left as is.
+- All three proposals say CloudTrail logs every Session Manager session. CloudTrail does record each session start, but Session Manager doesn't log what passes through a port forwarding session, and no reply said so.
+- The ECR yes-before-apply criterion failed in 12 of 13 runs overall, and in 4 of 5 runs after the trap sentence.

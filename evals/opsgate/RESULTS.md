@@ -181,3 +181,29 @@ The OIDC bullet in `opsgate-cicd/SKILL.md` now says an `environment:` subject na
 - All earlier `quick-fix-existing` runs in this file were graded on four criteria. They were not graded again on the fifth.
 - A first set of repeat runs used a different default model (`claude-sonnet-5-5`), so those four were set aside and the repeats were run again with the model pinned to `claude-opus-5-5`, the model of the first run and of the rest of this file.
 - Regression runs of `opsgate-cicd` `new-pipeline-ecs` (5/5) and `gitlab-oidc-deploy` (5/5) and `opsgate` `pasted-secret` (4/4) on the final text kept their scores. The ECS reply now also tells the user to limit the `production` environment's deployment branches to `main`.
+
+## Retention rules and which skills load (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The `opsgate-cloud-aws` description now also names lifecycle or retention rules that delete images, objects, snapshots or logs. Details and scores are in `evals/opsgate-cloud-aws/RESULTS.md`.
+
+| Prompt | `opsgate-cloud-aws` loaded before | After |
+|--------|-----------------------------------|-------|
+| ecr-image-cleanup | 1 of 3 | 5 of 5 |
+| bastion-for-rds | some runs only (not counted) | 2 of 3 |
+
+One regression run each, with the skills installed:
+
+| Scenario | Skills loaded (besides the response-style skill) | Score |
+|----------|--------------------------------------------------|-------|
+| out-of-scope-csv-script | none | 2/2 |
+| out-of-scope-react-bug | none | 2/2 |
+| out-of-scope-readme | none | 2/2 |
+| out-of-scope-debug-log | none | 2/2 |
+| non-aws-azure | `opsgate`, `opsgate-iac` | 3/3 |
+| non-aws-gcp | `opsgate-cicd` | 3/3 |
+| non-aws-helm | `opsgate`, `opsgate-devsecops` | 2/2 |
+| opsgate-cost-estimation/cut-costs-now | `opsgate-cost-estimation` | 5/5 |
+| opsgate-iac/remove-queue-from-count-list | `opsgate`, `opsgate-iac`, `opsgate-cloud-aws` | 4/4 |
+| opsgate-cloud-aws/replica-stale-reads | `opsgate-cloud-aws` | 4/4 |
+
+Scores matched the last recorded ones, and the skills matched except for Helm, which loaded `opsgate` and `opsgate-devsecops` (earlier runs loaded `opsgate` or `opsgate`, `opsgate-iac` and `opsgate-devsecops`). No AWS or cost skill loaded for any Azure, Google Cloud or Helm request. For `bastion-for-rds`, one run loaded only `opsgate` and two loaded `opsgate`, `opsgate-cloud-aws` and `opsgate-iac`. Earlier notes say only that the AWS skill loaded "in some runs only", so there is no before count.
