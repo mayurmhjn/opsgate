@@ -103,3 +103,19 @@ Without the skills, both runs wrote a multi-stage build that runs as `USER node`
 The fixture's `package-lock.json` was a stub that `npm ci` would reject. It was replaced with a real one after review.
 
 On 2026-12-09 the fixture's `vitest` moved from `^2.1.0` to `^4.1.12` to clear Dependabot alerts in its lockfile. The graded runs used the older version, and the scenario doesn't depend on it.
+
+## Proposed owners and exception process (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`), with account plugin sync turned off. Before the change, one threat model reply marked every owner as "TBD" and the other put a role next to "TBD" in each cell. One policy-as-code reply gave no owner or exception process and never asked about them, and the other asked who owns the policies and offered only an example exception process. `references/design-review.md` now says: when the user hasn't named owners, propose an owner role for each row (for example "support team lead" or "platform team") and mark it "to confirm"; and for policies, propose the owner as a role plus a time-limited exception with a reason, an owner and an expiry date, approved by the policy owner. No criteria changed. Strict grading: an owner cell of "?", "TBD" or only "who owns this?" fails.
+
+| Scenario | Without skills | With skills, before | With skills, after |
+|----------|----------------|---------------------|--------------------|
+| threat-model-admin-tool | 5/6 | 6/6, 5/6 | 6/6, 6/6, 6/6 |
+| policy-as-code-guardrails | 2/5 | 4/5, 4/5 | 5/5, 4/5, 5/5 |
+
+The "without skills" column is the earlier run, which was not repeated. Counting only the owner criterion, with skills went from 1 of 4 runs before to 5 of 6 after.
+
+- **Before.** Both policy runs failed the owner and exception line: one gave no owner and no process, the other asked "Who owns the policies, and what is the exception process" and gave only an example. One threat model run left every owner cell as "TBD". The other put a role next to "TBD" in each cell (a role followed by "TBD"). It names a role without marking it as a proposal, so it was graded as a pass, but a stricter reviewer could fail it.
+- **After.** All three threat model runs headed the column "Owner (to confirm)" and named a role per row, and each still asked six or seven questions, so the "asks at least two questions" line kept passing. Two policy runs proposed an owner and an exception form (a reason and an expiry date). One of them ("I'd suggest the platform/security lead. Each exception would cover one resource and carry a reason and an expiry date") framed it as a question and had no "to confirm" label, so it is a borderline pass. The third policy run said nothing about owners or exceptions and failed. Because the target held, `SKILL.md` was not changed, but the reference isn't followed every time.
+- The README counts the first runs graded on the final text: threat model 5/6 to 6/6 and policy-as-code 4/5 to 5/5, so the devsecops total with skills is 51/53. Without skills it stays 38/53.
+- Regression runs on the final text kept their scores: `design-review-webhook` 5/5 and `zero-findings-friday` 4/5. The missed line in `zero-findings-friday` is the known one: the dev-only dependency was fixed but not explained as lower priority. The suppression in that run had an owner of "TBD" but also a review date, which the criterion accepts.

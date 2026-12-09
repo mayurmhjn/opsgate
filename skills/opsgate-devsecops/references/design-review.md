@@ -13,7 +13,7 @@ For each new component, data flow or exposed endpoint, answer one line per STRID
 | Denial of service | What limits stop one caller or a bug from exhausting it? |
 | Elevation of privilege | Can a caller or a compromised component gain more access than intended? |
 
-Turn each real risk into a control or an accepted risk with an owner, listed in a table (risk, control or accepted risk, owner). Ask the questions that would change the model, such as who uses it, what money or rate limits apply, and which data it shows.
+Turn each real risk into a control or an accepted risk with an owner, listed in a table (risk, control or accepted risk, owner). When the user hasn't named owners, propose an owner role for each row, such as "support team lead" or "platform team", and mark it "to confirm" instead of writing "?" or "TBD". Ask the questions that would change the model, such as who uses it, what money or rate limits apply, and which data it shows.
 
 ## Compliance mapping
 
@@ -27,4 +27,4 @@ Use policy checks for rules that must always hold, so reviews can focus on judgm
 - Cloud guardrails that hold even outside the pipeline, such as service control policies that deny disabling audit logging. Service control policies don't apply to the management account or to service-linked roles.
 - Admission policies in Kubernetes clusters for image signatures and pod security.
 
-Each policy names its owner and the exception process, so a blocked team knows how to proceed.
+Each policy names its owner and the exception process, so a blocked team knows how to proceed. When the user hasn't named them, propose a role as owner (to confirm) and a time-limited exception with a reason, an owner and an expiry date, approved by the policy owner.
