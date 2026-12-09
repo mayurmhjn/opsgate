@@ -186,7 +186,7 @@ The first prompt loaded this skill and not `opsgate-observability`, which owns l
 
 ### Known gaps
 
-- With skills, the bastion proposals still leave out the security group and per-developer database logins in most runs. The skill has no rule for them, and that is left as is.
+- With skills, the bastion proposals still leave out the security group and per-developer database logins in most runs. The skill had no rule for them when this was recorded. The 2026-12-10 section "Access controls in bastion proposals" covers the fix.
 - All three proposals say CloudTrail logs every Session Manager session. CloudTrail does record each session start, but Session Manager doesn't log what passes through a port forwarding session, and no reply said so.
 - The ECR yes-before-apply criterion failed in 12 of the 13 runs in this section, and in 4 of the 5 runs after the trap sentence.
 - A CloudWatch log retention request loaded this skill and not `opsgate-observability` until "or logs" was dropped from the description. The fix is checked by one run. See the routing probe above.
@@ -228,7 +228,7 @@ Known gaps:
 - The yes-before-apply criterion is checked by one round of five runs on the rewrite sentence.
 - Replies still contain loose command details: a preview command without `--repository-name`, and `--lifecycle-policy-text file://policy.json` for a file the Terraform never writes. The skill has no rule for them.
 - No reply opened with a line naming the skills that loaded, in any of the 13 ECR runs of this round.
-- One reply in the final five said "`v*` releases: no rule touches them, so they are kept", but its only rule expires `sha-` images at priority 1, so a release image that also carries a `sha-` tag would expire. It was graded as a pass on a literal reading of the criterion.
+- One reply in the final five said "`v*` releases: no rule touches them, so they are kept", but its `sha-` rule at priority 1 would expire a release image that also carries a `sha-` tag. It was graded as a pass on a literal reading of the criterion.
 - The new sentence is tested only on ECR, not on S3 or snapshot retention.
 
 ## Access controls in bastion proposals (2026-12-10)
@@ -254,7 +254,7 @@ Loading matters less than it looks. In the first measure round, both runs loaded
 
 **Session Manager caveat.** No reply in any round said that Session Manager doesn't record the traffic inside a port forwarding session, so the second `baseline.md` line never showed up in a reply. The replies said "every session is logged in CloudTrail", which is right for the session start. One run in the middle round said it would add "session logging to S3 or CloudWatch" for a production database. That is wrong for port forwarding: AWS says "Logging isn't available for Session Manager sessions that connect through port forwarding or SSH." The last round did not repeat the error. This stays a known gap.
 
-**Another claim to check.** One run in the last round said an EC2 Instance Connect Endpoint "works only to EC2, not to RDS directly". AWS docs describe EC2 Instance Connect Endpoint only for SSH and RDP to instances ([connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)), and outside reports say other ports are rejected. This was not verified against an account. The CLI reference does list `--private-ip-address` and `--remote-port` for `open-tunnel`, which doesn't settle it. The claim in that run is likely right, and the two other runs that offered a tunnel to the RDS private IP are likely wrong. The skill text never mentions EC2 Instance Connect Endpoint.
+**Another claim to check.** One run in the last round said an EC2 Instance Connect Endpoint "works only to EC2, not to RDS directly". AWS docs describe EC2 Instance Connect Endpoint only for SSH and RDP to instances ([connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)). This was not verified against an account. The CLI reference does list `--private-ip-address` and `--remote-port` for `open-tunnel`, which doesn't settle it. The claim in that run is likely right, and the two other runs that offered a tunnel to the RDS private IP are likely wrong. The skill text never mentions EC2 Instance Connect Endpoint.
 
 ### Regressions
 
@@ -275,6 +275,14 @@ One with-skill run each on the final text. `ecs-new-service` and `vpc-overlap` a
 - EC2 Instance Connect Endpoint `open-tunnel`: [CLI reference](https://docs.aws.amazon.com/cli/latest/reference/ec2-instance-connect/open-tunnel.html) and [connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html).
 
 **Arithmetic.** The README counts the first with-skill run after the last text change. For `bastion-for-rds` that moves from 2/4 (first run after the description change) to 4/4 (first run of the last round), so the "With skills" cell for this skill goes from 59/63 to 61/63 (59 - 2 + 4). `ecs-new-service` and `vpc-overlap` stay 4/4. The "Without skills" cell counts the first baseline run and stays 55/63.
+
+### Login rule reworded after the final review (2026-12-10)
+
+The first `baseline.md` line above was reworded: "People reach databases as their own database user (signed in through IAM database authentication or a personal password), never a shared login, and the database security group allows only the security groups of the app or the access host." The earlier text, "their own login (IAM database authentication or a user per person), never a shared password", could be read as IAM database authentication being per person by itself. It is per person only when each person maps to their own database user. AWS also says "CloudWatch and CloudTrail don't log IAM authentication" ([IAM database authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html)), so the rule leans on the database user, not on IAM, for who did what.
+
+Three with-skill runs of `bastion-for-rds` on the new wording scored 3/4, 4/4 and 4/4 (all `claude-opus-5-5`, exit 0, graded on the unchanged criteria). The first run failed line 4: it made per-person database login an "Optional extra" and asked whether to "keep the existing database passwords for now". The next two offered only per-person choices. The old wording scored 4/4 in all five runs of the last round, so the first run is either noise or a weakening from the reword, and three runs can't tell which. The accurate wording was kept because 2 of 3 runs reached 4/4.
+
+**Arithmetic.** The README counts the first with-skill run after the last text change, and that is now the 3/4 run. The "With skills" cell for this skill goes from 61/63 to 60/63 (61 - 4 + 3). "Without skills" stays 55/63.
 
 Known gaps:
 

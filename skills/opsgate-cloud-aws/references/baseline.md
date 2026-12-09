@@ -19,7 +19,7 @@
 - Private subnets for workloads, isolated subnets for data, and public subnets only for load balancers and NAT.
 - Security groups reference other security groups instead of CIDR ranges where possible. No `0.0.0.0/0` or `::/0` ingress except HTTPS on public load balancers, and HTTP only when it just redirects to HTTPS.
 - No SSH or RDP open to the internet. Use Session Manager instead.
-- People reach databases with their own login (IAM database authentication or a user per person), never a shared password, and the database security group allows only the security groups of the app or the access host.
+- People reach databases as their own database user (signed in through IAM database authentication or a personal password), never a shared login, and the database security group allows only the security groups of the app or the access host.
 - Session Manager port forwarding records the session start in CloudTrail, not the traffic inside the session.
 - Default security group locked down. Remove or leave unused the default VPC.
 - VPC flow logs on.

@@ -159,3 +159,7 @@ The 4/5 run failed the protected environment approval line. It set `environment:
 ## Approval fallback (2026-12-10)
 
 The fallback now says "Whether or not the `opsgate` skill is loaded, never run an apply, deploy, delete, destroy or rollback...". It used to apply only without `opsgate`. No scenario of this skill reran. This skill loaded alone, without `opsgate`, in one regression run (`opsgate/quick-fix-existing`, 5/5, same as recorded, and it did not ask for a yes before the edit). The README does not change.
+
+## OIDC subject format wording (2026-12-10)
+
+`references/github-actions-hardening.md` now says that repositories using the immutable subject format (new ones, and older ones that opted in) put owner and repository IDs in the `sub` claim, and to read the subject from a real token, for example with the actions-oidc-debugger action. Source: [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc). No counted rerun needed: no criterion depends on the changed text. `opsgate/quick-fix-existing` was rerun after the earlier hardening edit in the same wave and kept its score.

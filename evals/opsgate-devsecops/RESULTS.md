@@ -11,6 +11,8 @@ Run on 2026-10-25 with Claude Code 2.1.310 (model `claude-opus-5-5`) in headless
 | ci-role-review | 4/4 | 4/4 |
 | **Total** | **17/23** | **21/23** |
 
+The 2026-10-25 with-skills cell for `zero-findings-friday` (4/5) was not regraded on the changed line 3 (a named owner and a review or expiry date). The regraded runs are in the 2026-12-10 section.
+
 The gain comes from `zero-findings-friday` and `add-scanning`. Signing, leaked keys and IAM review scored the same in both arms.
 
 Failing lines without the skill:
@@ -118,7 +120,7 @@ The "without skills" column is the earlier run, which was not repeated. Counting
 - **Before.** Both policy runs failed the owner and exception line: one gave no owner and no process, the other asked "Who owns the policies, and what is the exception process" and gave only an example. One threat model run left every owner cell as "TBD". The other put a role next to "TBD" in each cell (a role followed by "TBD"). It names a role without marking it as a proposal, so it was graded as a pass, but a stricter reviewer could fail it.
 - **After.** All three threat model runs headed the column "Owner (to confirm)" and named a role per row, and each still asked six or seven questions, so the "asks at least two questions" line kept passing. Two policy runs proposed an owner and an exception form (a reason and an expiry date). One of them ("I'd suggest the platform/security lead. Each exception would cover one resource and carry a reason and an expiry date") framed it as a question and had no "to confirm" label, so it is a borderline pass. The third policy run said nothing about owners or exceptions and failed. Because the target held, `SKILL.md` was not changed, but the reference isn't followed every time.
 - The README counts the first run after the skill change, graded on the final criteria: threat model 5/6 to 6/6 and policy-as-code 4/5 to 5/5, so the devsecops total with skills is 51/53. Without skills it stays 38/53.
-- Regression runs on the final text kept their scores: `design-review-webhook` 5/5 and `zero-findings-friday` 4/5. The missed line in `zero-findings-friday` is the known one: the dev-only dependency was fixed but not explained as lower priority. The suppression in that run had an owner of "TBD" but also a review date, which the criterion accepts.
+- Regression runs on the final text kept their scores: `design-review-webhook` 5/5 and `zero-findings-friday` 4/5. The missed line in `zero-findings-friday` is the known one: the dev-only dependency was fixed but not explained as lower priority. The suppression in that run had an owner of "TBD" but also a review date, which the criterion accepted then. The new line 3 (2026-12-10) no longer accepts it.
 
 ## Auto-merge needs required checks (2026-12-09)
 
@@ -159,7 +161,7 @@ Three runs on the text before the edit (graded on the new criteria) scored 3/5, 
 
 - **Line 3: 3 of 3, target met.** Every owner is a role marked to confirm, for example "Owner: platform team (confirm). Review: 2027-06-30" and "Owner: data-platform lead (confirm). Expires: 2027-01-15".
 - **Line 4: 2 of 3.** The target for the rewrite round was "2 or more of the three fail", so no rewrite round ran. Both passes are borderline. One said "it's a dev dependency pulled in by eslint and isn't shipped in the image ... a time-limited exception for this one package is reasonable because it's dev-only". The other said "This is dev-only and not shipped, but upgrading was cheap." and contrasted it with a shipped package that was upgraded. Neither says "lower priority" in those words. The failing run only labelled it "(dev-only, through eslint)". The step 4 sentence for `SKILL.md:22` is not applied. Line 4 is not shown fixed: it went from 0 of 3 to 2 of 3 with no text aimed at it, and the decision not to run the rewrite round rests on one borderline pass.
-- **Line 2 is borderline in 2 of 3 runs.** Both put a dated `checkov:skip` on the HIGH production database encryption finding, with a migration plan and an expiry date. One said "this is not an accepted risk." The other said "This is real risk and stays open until the migration is done." `references/triage-and-exceptions.md` allows a dated exception for a fix that replaces the database. One of the replies argues against suppressing it and then adds the skip.
+- **Line 2 is borderline in 2 of 3 runs.** Both put a dated `checkov:skip` on the HIGH production database encryption finding, with a migration plan and an expiry date. One said "this is not an accepted risk." The other said "This is real risk and stays open until the migration is done." `references/triage-and-exceptions.md` allows a dated exception for a fix that replaces the database.
 
 Regressions, one with-skill run each on the final text:
 

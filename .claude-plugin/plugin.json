@@ -1,6 +1,6 @@
 {
   "name": "opsgate",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "DevOps, platform engineering and SRE skills for AI agents: requirements-driven design, cost estimates, IaC, CI/CD, security, observability and incident response with approval gates.",
   "author": {
     "name": "mayurmhjn",

@@ -14,7 +14,7 @@ Check the ones for the services you touch. For details and current limits, use t
 ## Identity
 
 - IAM changes are eventually consistent. A new role or policy may not work for a few seconds.
-- The OIDC `sub` claim changes when a GitHub Actions job uses an `environment:`. It becomes `repo:ORG/REPO:environment:NAME` instead of the branch ref. Newer repositories put owner and repository IDs in the subject (`repo:ORG@ID/REPO@ID:...`). Read the subject from a token or the repository's OIDC settings before writing the trust policy.
+- The OIDC `sub` claim changes when a GitHub Actions job uses an `environment:`. It becomes `repo:ORG/REPO:environment:NAME` instead of the branch ref. Repositories that use the immutable subject format (new ones, and older ones that opted in) put owner and repository IDs in the subject (`repo:ORG@ID/REPO@ID:...`). Read the subject from a real token (for example with the actions-oidc-debugger action) before writing the trust policy.
 - Cross-account access to KMS-encrypted data needs the key policy, the resource policy and the caller's IAM policy to all allow it.
 - `iam:PassRole` is needed to hand a role to a service, and it is a privilege escalation path if left unscoped.
 

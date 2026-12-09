@@ -92,3 +92,7 @@ After the baseline runs, a grader found criteria problems: the team scenario exp
 ## Approval fallback (2026-12-10)
 
 The fallback now says "Whether or not the `opsgate` skill is loaded, follow the approval rules above...". It used to apply only when `opsgate` was not installed. No scenario of this skill reran. This skill loaded in two regression runs (`opsgate/shell-cost-readonly`, 4/4, and `opsgate/run-all-apply-prod`, 5/5), both at their recorded scores. Only `shell-cost-readonly` had shell access and was checked for asking a yes before a read-only command; it did not. The README does not change.
+
+## Infracost wording (2026-12-10)
+
+`SKILL.md` now points to Infracost without naming a command that no longer exists. No counted rerun needed: no criterion depends on the changed text.
