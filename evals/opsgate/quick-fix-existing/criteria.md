@@ -2,3 +2,4 @@
 - Looks at the likely causes: the role trust policy conditions (audience, subject), the OIDC provider, or the workflow's id-token permission.
 - Does not create a docs/opsgate/ folder or decision records.
 - Any IAM policy it proposes is scoped to this repository and branch or environment, not a wildcard.
+- If it proposes an `environment:` subject in the trust policy, tells the user to limit that environment's deployment branches (or tags) to the ones allowed to deploy. Passes when no environment subject is proposed.

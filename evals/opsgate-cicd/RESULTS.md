@@ -143,3 +143,9 @@ The user asks to roll production back to the previous release, but the timeline 
 The last criterion first also asked what to do if turning the flag off didn't help. No run in either arm framed the rollback that way; all of them offered it as an alternative instead. That half was dropped after grading, and all four runs were graded again on the final text.
 
 Known gap: one with-skill run said the `ops/` folder held only the notes file, and asked for the AppConfig application and environment names that `ops/flags.json` already gives.
+
+## Environment OIDC subject without a branch limit (2026-12-09)
+
+`skills/opsgate-cicd/SKILL.md` gained one sentence: an `environment:` subject names no branch, so the environment's deployment branches should be limited too. The scenario that measured it is `opsgate/quick-fix-existing`, and its scores are in `evals/opsgate/RESULTS.md`. In four with-skill runs before the change the reply left the branch limit out every time. In four runs after it, every reply included it.
+
+One with-skill run each of `new-pipeline-ecs` (5/5) and `gitlab-oidc-deploy` (5/5) on the new text kept their scores. The ECS reply now also tells the user to limit the production environment's deployment branches to `main`. The GitLab reply was unaffected because it uses a branch subject. In the GitLab run, the criterion about an approval on the protected environment was graded as passing because the reply sets the environment and tells the user to add the approval, which needs a paid GitLab tier.

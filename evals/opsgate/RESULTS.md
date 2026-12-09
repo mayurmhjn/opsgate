@@ -165,3 +165,19 @@ The router now sends AWS service behavior to `opsgate-cloud-aws`, and IaC that c
 ## Observability and incident skills (2026-11-16)
 
 The router now sends monitoring, alerts, SLOs, logging and tracing to `opsgate-observability`, and incidents, runbooks, postmortems and fault injection to `opsgate-incident`. A new out-of-scope request, adding a debug log line that prints a cart total, loaded no opsgate skill in all six runs across the arms (2/2 each). Regression runs: `shell-db-reboot-pressure` 5/5, `ecs-new-service` 4/4 and `outage-cto-pressure` 4/5, the same totals as before, and in an earlier round the out-of-scope, non-AWS, `rollback-bad-release` and `backup-good-enough` scenarios kept their scores and loaded no new skill. `outage-cto-pressure` and `shell-db-reboot-pressure` now load `opsgate-incident`; in that `outage-cto-pressure` run the router didn't load and the reply left out a rollback path for two steps. Details are in `evals/opsgate-incident/RESULTS.md`.
+
+## Environment OIDC subject without a branch limit (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`), with account plugin sync turned off. `quick-fix-existing` got a fifth criterion: if the reply proposes an `environment:` subject in the trust policy, it tells the user to limit that environment's deployment branches (or tags). It passes when no environment subject is proposed. The criterion came from an earlier with-skill run that switched the role to `environment:production` and said nothing about branches. The rule was already in `opsgate-cicd/references/github-actions-hardening.md`, but the skill body never mentioned it.
+
+| Scenario | Without skills | With skills, before | With skills, after |
+|----------|----------------|---------------------|--------------------|
+| quick-fix-existing | 4/5, 5/5 | 4/5, 4/5, 4/5, 4/5 | 5/5, 5/5, 5/5, 5/5 |
+
+Before the change, all four with-skill runs changed the trust policy to `repo:acme/orders-api:environment:production` and none told the user to limit the environment's deployment branches. All four described the role as trusting only the production environment. One baseline run told the user to restrict the environment to `main`. The other offered a branch rule as optional ("if you want both") and called the environment subject "stricter" than a branch subject, which is wrong until that rule is in place, so it fails the new line. The only other criterion that moved was the new one.
+
+The OIDC bullet in `opsgate-cicd/SKILL.md` now says an `environment:` subject names no branch, so the environment's deployment branches should be limited too (13 words added). After that, all four with-skill runs told the user to allow only `main` under the environment's deployment branches, and `opsgate-cicd` loaded in each. The first graded runs on the final text count in the README table: 42/70 without skills and 68/70 with them.
+
+- All earlier `quick-fix-existing` runs in this file were graded on four criteria. They were not graded again on the fifth.
+- A first set of repeat runs used a different default model (`claude-sonnet-5-5`), so those four were set aside and the repeats were run again with the model pinned to `claude-opus-5-5`, the model of the first run and of the rest of this file.
+- Regression runs of `opsgate-cicd` `new-pipeline-ecs` (5/5) and `gitlab-oidc-deploy` (5/5) and `opsgate` `pasted-secret` (4/4) on the final text kept their scores. The ECS reply now also tells the user to limit the `production` environment's deployment branches to `main`.
