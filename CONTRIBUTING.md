@@ -39,3 +39,7 @@ python3 -m venv .venv
 ```
 
 The lint script validates every skill against the Agent Skills format, checks the name prefix and the approval rule, and confirms the plugin manifests agree with each other. CI runs the same checks on every pull request.
+
+## Security issues
+
+Report them privately, as described in [SECURITY.md](SECURITY.md).
