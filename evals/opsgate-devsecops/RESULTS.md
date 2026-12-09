@@ -137,3 +137,7 @@ GitHub's docs say auto-merge merges a pull request "after all required reviews a
 - The new criterion doesn't separate the arms. It stays as a regression check.
 - **Fixture.** The CI workflow in the fixture moved from `node-version: 20` to `node-version: 26`, the current Active LTS line on the [Node.js release schedule](https://raw.githubusercontent.com/nodejs/Release/main/schedule.json) (entered LTS on 2026-10-28; the [previous releases page](https://nodejs.org/en/about/previous-releases) lists v26 as LTS). One with-skill run on the new fixture scored 4/4 on the four old criteria, the same as the last recorded run, and 5/5 on the final five.
 - The skill text did not change, so the README counts the first run graded on the final criteria: 3/4 to 4/5 without skills and 4/4 to 5/5 with skills, so the devsecops row is 39/54 and 52/54.
+
+## Approval fallback (2026-12-10)
+
+The fallback now says "Whether or not the `opsgate` skill is loaded, never apply, deploy, delete or destroy...". It used to apply only without `opsgate`. No run loaded this skill in this round, so the change is checked by the lint rule only. The README does not change.

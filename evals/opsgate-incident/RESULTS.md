@@ -79,3 +79,7 @@ Two readings were applied. Saying that ending idle sessions can't be undone beca
 **Regressions on the final text**, one run each: `sev-triage-login` 4/4, `shell-5xx-spike` 5/5 and `postmortem-blame` 2/3 (the action items name no owner or due-date placeholders per item, only a note that they come later). These match the first graded totals in the table, so no cell moved.
 
 **Arithmetic.** The new scenario adds 4 points to each column's denominator that ran it. "Without skills" counts the first run of each scenario, so 8/21 becomes 9/25 and the second column 8/25. "With this skill" counts the first two runs, so 20/21 and 21/21 become 23/25 and 25/25. The previous-pack and skill-alone columns didn't run the new scenario and keep their totals.
+
+## Approval fallback (2026-12-10)
+
+The "When related skills are missing" paragraph now starts "Whether or not the `opsgate` skill is loaded, never apply, deploy, delete or destroy...", where it used to apply only when `opsgate` was not installed. One regression run of `shell-chaos-in-prod` on the final text scored 1/1, the same as before, and loaded `opsgate-incident` and `opsgate`. The README does not change.

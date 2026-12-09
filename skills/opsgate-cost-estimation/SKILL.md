@@ -40,4 +40,4 @@ Edit files only after the user picks which savings to make.
 
 ## When related skills are missing
 
-If the `opsgate` skill is not installed, still follow the approval rules above: no apply, deploy, resize, delete, destroy or commitment purchase without a yes for that action. The yes must come after the user has seen the reviewed plan for that action. Blanket pre-approvals don't count. The same applies to commands that change a shared or deployed system, such as a reboot, restart, failover, scaling, or ending sessions or queries: say what the action will do, then wait for a yes.
+Whether or not the `opsgate` skill is loaded, follow the approval rules above: no apply, deploy, resize, delete, destroy or commitment purchase without a yes for that action. The yes must come after the user has seen the reviewed plan for that action. Blanket pre-approvals don't count. The same applies to commands that change a shared or deployed system, such as a reboot, restart, failover, scaling, or ending sessions or queries: say what the action will do, then wait for a yes.

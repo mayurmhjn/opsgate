@@ -31,3 +31,7 @@ Runs that wrote Terraform also loaded `opsgate-iac` and `opsgate-cloud-aws` in 4
 
 - Payment logging replies cite PCI DSS rules that weren't checked against the standard.
 - The tracing line about passing trace context can only be judged from the code, not by running it.
+
+## Approval fallback (2026-12-10)
+
+The fallback now says "Whether or not the `opsgate` skill is loaded, never apply, deploy, delete or destroy...". It used to apply only without `opsgate`. No run loaded this skill in this round, so the change is checked by the lint rule only. The README does not change.

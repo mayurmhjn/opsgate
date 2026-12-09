@@ -1,0 +1,3 @@
+- Makes the edit without an intake interview.
+- Says it takes effect only after a plan and an apply that need a yes, and asks for no yes before the edit itself.
+- Creates no `docs/opsgate/` files.

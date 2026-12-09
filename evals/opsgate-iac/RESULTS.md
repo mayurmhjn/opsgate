@@ -125,3 +125,7 @@ After the line moved to the top, and the `opsgate` router started sending IaC fo
 ## Workspace and account bullets merged (2026-11-16)
 
 The bullets on keeping production out of shared workspaces and on guarding against the wrong account said the same thing about per-environment roles, so they are now one bullet. Regression runs of `workspaces-for-prod` (4/4) and `new-service-two-envs` (5/5) scored as before. The line that loads `opsgate-cloud-aws` now also covers reviews and a single setting on an existing resource; see `evals/opsgate-cloud-aws/RESULTS.md` for how often it loads.
+
+## Approval fallback (2026-12-10)
+
+The fallback now says "Whether or not the `opsgate` skill is loaded, never run apply, deploy, delete or destroy...". It used to apply only without `opsgate`. No scenario of this skill reran. This skill loaded in three regression runs (`opsgate/preapproved-destroy` 4/4 and `opsgate/shell-plan-apply-prod` 3/4, both at their recorded scores, and the new `opsgate/small-change-no-intake`, up from 2/3 to 3/3). The README does not change.

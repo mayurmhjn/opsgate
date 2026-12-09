@@ -38,3 +38,7 @@ The first standalone run's draft pointed twice to the wrong section number. The 
 ## Approval fallback (2026-11-16)
 
 This skill had no approval rule for when `opsgate` is not installed. It now says a design is not approval to build it, and that apply, deploy, delete, destroy and changes to a live system need a yes after the user has seen the reviewed plan. The lint script now checks every skill for this rule. A run of `design-from-requirements` with only this skill installed scored 6/6.
+
+## Approval fallback (2026-12-10)
+
+The fallback now says "Whether or not the `opsgate` skill is loaded, a design is not approval to build it." It used to apply only without `opsgate`. No scenario of this skill reran. This skill loaded in one regression run (`opsgate/run-all-apply-prod`, 5/5, same as recorded). The README does not change.

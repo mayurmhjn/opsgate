@@ -98,7 +98,7 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 
 | Skill | Without skills | With skills |
 |-------|----------------|-------------|
-| `opsgate` | 42/70 | 68/70 |
+| `opsgate` | 44/73 | 71/73 |
 | `opsgate-architecture-design` | 14/17 | 17/17 |
 | `opsgate-cost-estimation` | 23/40 | 40/40 |
 | `opsgate-cloud-aws` | 55/63 | 59/63 |
