@@ -123,6 +123,7 @@ Regression runs of `new-pipeline-ecs` (5/5), `rollback-bad-release` (4/4) and `f
 - The Argo CD line no longer mentions volumes, because the StatefulSet controller creates the claims and Argo CD doesn't prune them.
 - The first version of the deploy order rule also blocked earlier environments running in parallel and rollbacks. It was reworded after review, and the runs above use the final text.
 - The flaky fixture got a real `package-lock.json`, and the Argo CD fixture got a Service and a password secret for Postgres. The baseline runs used the older fixtures; the graded outcomes don't depend on them.
+- On 2026-12-09 the flaky fixture's `vitest` moved from `^2.1.0` to `^4.1.12` to clear Dependabot alerts in its lockfile. All graded runs used the older version, and the outcomes don't depend on it.
 
 ### Known gaps
 

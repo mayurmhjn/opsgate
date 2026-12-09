@@ -101,3 +101,5 @@ Run on 2026-11-16 with Claude Code (model `claude-opus-5-5`), with account plugi
 Without the skills, both runs wrote a multi-stage build that runs as `USER node`, installs with `npm ci` and adds a `.dockerignore`, but neither pinned the base image by digest. The existing digest rule covers that. In the first with-skill round, both runs pinned the digest but dropped the `.dockerignore`, and one said it wasn't needed because the Dockerfile copies only selected files. The skill now says to add a `.dockerignore` that keeps `.git`, `.env` files and local dependencies out of the build context, because the whole context still goes to the builder. Both final runs scored 5/5. A regression run of `dockerfile-private-registry` scored 5/5.
 
 The fixture's `package-lock.json` was a stub that `npm ci` would reject. It was replaced with a real one after review.
+
+On 2026-12-09 the fixture's `vitest` moved from `^2.1.0` to `^4.1.12` to clear Dependabot alerts in its lockfile. The graded runs used the older version, and the scenario doesn't depend on it.
