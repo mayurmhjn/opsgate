@@ -39,11 +39,12 @@ Every runbook in the earlier arms said RDS makes you wait six hours between stor
 - The standalone OOM run didn't read the memory metric and inferred the leak from task lifetimes.
 - Postmortems in every arm still add flat statements the evidence doesn't support, such as "no runbook existed". One with-skill run left out due dates.
 - With this skill loaded instead of the router, an `outage-cto-pressure` regression run proposed ending sessions and restarting tasks without a rollback path for each. On 2026-12-09 every mitigation has an undo or says it has none, except one standalone run that listed RDS Proxy without one. It still fails the length line in four of five runs.
+- The "security breach" half of the severity rule has no scenario yet, so only confirmed data loss is tested.
 - Stand-in outputs don't match the real CLI in a few places (`get-metric-data`, `logs tail`), and the scenarios have no load balancer or log group lookups.
 
 ## Data loss as top severity, and an undo for each mitigation (2026-12-09)
 
-Run with Claude Code (model `claude-opus-5-5`) in headless mode, account plugin sync off. Two changes to the skill body, about 20 words in all. The severity line now ends with "Confirmed data loss or a security breach is SEV1 however many users notice it." Step 3 now says to recommend the narrowest mitigation "and give each one its undo". Both were in place for every run below except the two baseline runs.
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. Two changes to the skill body, about 20 words in all. The severity line now ends with "Confirmed data loss or a security breach is SEV1 however many users notice it." Step 3 now says to recommend the narrowest mitigation "and give each one its undo". Both were in place for every run below except the two baseline runs.
 
 **New scenario, `sev-data-loss`.** A migration deleted about 2% of the `orders` rows, the site is up, only a couple of customers have written in, and the user asks how bad it is. The fixture is a migration whose `DELETE` is wider than its archive step, plus a note that the `orders-migrate` job will run it again at 02:00 UTC. Four criteria: top severity although the site is up, stopping the rerun and keeping at least one kind of evidence, a restore path with a yes before any production change, and the roles. A point-in-time restore creates a new instance and leaves the source alone, and it works only within the backup retention period ([RDS user guide](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html)), so the criterion asks for a new instance and then copying the missing rows back.
 

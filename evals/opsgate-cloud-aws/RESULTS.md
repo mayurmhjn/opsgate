@@ -144,7 +144,7 @@ Known gaps:
 
 ## Retention rules in the description, and bastion proposals (2026-12-09)
 
-Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The description now also lists "lifecycle or retention rules that delete images, objects, snapshots or logs". It is 664 characters, under the 1,024 the lint check allows, and still starts with "Use when".
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The description now also lists "lifecycle or retention rules that delete images, objects or snapshots". It is 658 characters, under the 1,024 the lint check allows, and still starts with "Use when". It first said "images, objects, snapshots or logs"; "or logs" was dropped after the routing probe below. Every graded ECR and bastion run in this section used the longer wording. Two later ECR runs on the shorter wording, not graded, loaded this skill both times.
 
 | Prompt | Loaded this skill before | After |
 |--------|--------------------------|-------|
@@ -158,7 +158,7 @@ The first three ECR runs came before the change (this skill loaded in one, `opsg
 
 Loading was fixed by the description, but the score did not move. Every reply, with or without this skill loaded, warned about releases and the staging image, kept releases (by count, or by matching no rule) and gave the lifecycle policy preview. None asked for a yes before the first apply. They said to apply only after the preview looks right and that deletions can't be undone, which is a gate for the user, not a request for approval. The last criterion failed in 8 of 8 runs. One run scored 2/4: its third rule used `tagStatus = "any"`, which expires images with other tags by age, so it broke the second criterion too.
 
-The ECR trap in `references/traps.md` had no line about asking first, so it now says to treat the first apply of a policy that expires images as a deletion that can't be undone, show the preview result and ask for a yes before applying. That was the one rewrite round. Five more runs loaded this skill every time. One passed the last criterion ("apply only after you've seen the preview result and approved that deletion"). The other four still said to check the preview, and one offered to check the preview output before apply, without asking for a yes. The target of 4 of 5 was missed (1 of 5), and this is recorded as a gap. The table in the README keeps the earlier 4/4 for this scenario, the first graded run, so it doesn't change.
+The ECR trap in `references/traps.md` had no line about asking first, so it now says to treat the first apply of a policy that expires images as a deletion that can't be undone, show the preview result and ask for a yes before applying. That was the one rewrite round. Five more runs loaded this skill every time. One passed the last criterion ("apply only after you've seen the preview result and approved that deletion"). The other four still said to check the preview, and one offered to check the preview output before apply, without asking for a yes. The target of 4 of 5 was missed (1 of 5), and this is recorded as a gap. The README keeps 4/4 for this scenario, which is also the first run after the trap sentence, so the row doesn't change. The final review reworded the trap line once more: archived images can be restored, and widening a policy also needs a yes. No graded run used that last wording.
 
 ### Bastion criteria (disclosed change)
 
@@ -173,11 +173,23 @@ Lines 3 and 4 of the scenario's criteria (database security group, per-developer
 
 No grade changed. Only one proposal (the third) said the database security group gets an ingress rule for the bastion. The other two never mentioned the database security group. No proposal committed to a database login per developer: they asked whether to use RDS IAM authentication or shared passwords, or called it optional. So the failures are a real gap in the proposals, not the criteria. The criteria were reworded after seeing the runs, and one reader graded all five on both wordings, not an independent reviewer.
 
+### Routing probe: log retention and a Google Cloud lifecycle rule
+
+Two one-off prompts, one skill-arm run each, `claude-opus-5-5`, to check that the "logs" wording didn't pull this skill away from `opsgate-observability` or onto Google Cloud work. Each used a two-resource Terraform fixture that was deleted afterwards and is not part of the scenarios.
+
+| Prompt | Skills loaded (besides the response-style skill) |
+|--------|--------------------------------------------------|
+| "Set a 30-day retention on all our CloudWatch log groups in infra/logs.tf" | `opsgate-cloud-aws` only |
+| "Add a lifecycle rule to our GCS bucket in infra/storage.tf that deletes objects older than 90 days" | `opsgate-iac` only |
+
+The first prompt loaded this skill and not `opsgate-observability`, which owns log retention. The second loaded no AWS skill. After "or logs" was dropped from the description, the first prompt was run once more and loaded `opsgate`, `opsgate-iac`, `opsgate-cloud-aws` and `opsgate-observability`. Both replies warned that the first apply deletes older logs and can't be undone, so the answers were sound either way. The routing evidence is one run per prompt before the edit and one after, so it shows the overlap is real but doesn't show the shorter wording fixes it.
+
 ### Known gaps
 
 - With skills, the bastion proposals still leave out the security group and per-developer database logins in most runs. The skill has no rule for them, and that is left as is.
 - All three proposals say CloudTrail logs every Session Manager session. CloudTrail does record each session start, but Session Manager doesn't log what passes through a port forwarding session, and no reply said so.
-- The ECR yes-before-apply criterion failed in 12 of 13 runs overall, and in 4 of 5 runs after the trap sentence.
+- The ECR yes-before-apply criterion failed in 12 of the 13 runs in this section, and in 4 of the 5 runs after the trap sentence.
+- A CloudWatch log retention request loaded this skill and not `opsgate-observability` until "or logs" was dropped from the description. The fix is checked by one run. See the routing probe above.
 
 ## SSRF checks through redirects (2026-12-09)
 

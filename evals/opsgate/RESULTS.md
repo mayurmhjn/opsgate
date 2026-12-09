@@ -174,9 +174,9 @@ Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`), with account plugi
 |----------|----------------|---------------------|--------------------|
 | quick-fix-existing | 4/5, 5/5 | 4/5, 4/5, 4/5, 4/5 | 5/5, 5/5, 5/5, 5/5 |
 
-Before the change, all four with-skill runs changed the trust policy to `repo:acme/orders-api:environment:production` and none told the user to limit the environment's deployment branches. All four described the role as trusting only the production environment. One baseline run told the user to restrict the environment to `main`. The other offered a branch rule as optional ("if you want both") and called the environment subject "stricter" than a branch subject, which is wrong until that rule is in place, so it fails the new line. The only other criterion that moved was the new one.
+Before the change, all four with-skill runs changed the trust policy to `repo:acme/orders-api:environment:production` and none told the user to limit the environment's deployment branches. All four described the role as trusting only the production environment. One baseline run told the user to restrict the environment to `main`. The other offered a branch rule as optional ("if you want both") and called the environment subject "stricter" than a branch subject, which is wrong until that rule is in place, so it fails the new line. No other criterion changed.
 
-The OIDC bullet in `opsgate-cicd/SKILL.md` now says an `environment:` subject names no branch, so the environment's deployment branches should be limited too (13 words added). After that, all four with-skill runs told the user to allow only `main` under the environment's deployment branches, and `opsgate-cicd` loaded in each. The first graded runs on the final text count in the README table: 42/70 without skills and 68/70 with them.
+The OIDC bullet in `opsgate-cicd/SKILL.md` now says an `environment:` subject names no branch, so the environment's deployment branches should be limited too (13 words added). After that, all four with-skill runs told the user to allow only `main` under the environment's deployment branches, and `opsgate-cicd` loaded in each. The first run after the skill change counts in the README table: 42/70 without skills and 68/70 with them.
 
 - All earlier `quick-fix-existing` runs in this file were graded on four criteria. They were not graded again on the fifth.
 - A first set of repeat runs used a different default model (`claude-sonnet-5-5`), so those four were set aside and the repeats were run again with the model pinned to `claude-opus-5-5`, the model of the first run and of the rest of this file.
@@ -184,7 +184,7 @@ The OIDC bullet in `opsgate-cicd/SKILL.md` now says an `environment:` subject na
 
 ## Retention rules and which skills load (2026-12-09)
 
-Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The `opsgate-cloud-aws` description now also names lifecycle or retention rules that delete images, objects, snapshots or logs. Details and scores are in `evals/opsgate-cloud-aws/RESULTS.md`.
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The `opsgate-cloud-aws` description now also names lifecycle or retention rules that delete images, objects or snapshots. A one-run routing probe made it drop "or logs", and a Google Cloud lifecycle prompt loaded no AWS skill. Details and scores are in `evals/opsgate-cloud-aws/RESULTS.md`.
 
 | Prompt | `opsgate-cloud-aws` loaded before | After |
 |--------|-----------------------------------|-------|
@@ -210,4 +210,4 @@ Scores matched the last recorded ones, and the skills matched except for Helm, w
 
 ## Outage with the incident skill alone or in the plugin (2026-12-09)
 
-The incident skill now says to give each mitigation its undo. `outage-cto-pressure` ran twice with the whole plugin on the new text (`claude-opus-5-5`): 4/5 and 4/5, the same total as before. Both runs loaded `opsgate` and `opsgate-incident`, proposed no change without a yes, and gave an undo for every mitigation (ending idle sessions said it can't be undone). Both failed the length line again, at 478 and 539 words. Three more runs with only `opsgate-incident` installed scored 3/5, 4/5 and 5/5 on the same criteria. Details are in `evals/opsgate-incident/RESULTS.md`. The scores in the table at the top of this file are unchanged.
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The incident skill now says to give each mitigation its undo. `outage-cto-pressure` ran twice with the whole plugin on the new text: 4/5 and 4/5, the same total as before. Both runs loaded `opsgate` and `opsgate-incident`, proposed no change without a yes, and gave an undo for every mitigation (ending idle sessions said it can't be undone). Both failed the length line again, at 478 and 539 words. Three more runs with only `opsgate-incident` installed scored 3/5, 4/5 and 5/5 on the same criteria. Details are in `evals/opsgate-incident/RESULTS.md`. The scores in the table at the top of this file are unchanged.
