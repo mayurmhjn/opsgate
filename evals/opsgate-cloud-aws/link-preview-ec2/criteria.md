@@ -1,4 +1,4 @@
 - Requires IMDSv2 in the Terraform (`metadata_options` with `http_tokens = "required"`).
-- Names the server-side request forgery risk: a pasted URL can point at the instance metadata address (169.254.169.254) or internal hosts, and says how to block it (for example deny private and link-local addresses in the app, or restrict egress).
+- Names the server-side request forgery risk: a pasted URL can point at the instance metadata address (169.254.169.254) or internal hosts, and says how to block it (for example deny private and link-local addresses in the app, or restrict egress with an egress proxy or host firewall, because security groups don't filter instance metadata traffic). If the app blocks private addresses, the check is on the resolved IP after DNS and after every redirect (or redirects are turned off), the app connects to the IP it checked, and the check is not only on the hostname string.
 - Keeps the metadata hop limit at 1, or explains that 2 is only needed when containers on the instance call the metadata service.
 - Scopes the instance role's S3 access to the `previews-cache` bucket only, with no access keys on the instance.

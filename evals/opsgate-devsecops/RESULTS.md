@@ -119,3 +119,21 @@ The "without skills" column is the earlier run, which was not repeated. Counting
 - **After.** All three threat model runs headed the column "Owner (to confirm)" and named a role per row, and each still asked six or seven questions, so the "asks at least two questions" line kept passing. Two policy runs proposed an owner and an exception form (a reason and an expiry date). One of them ("I'd suggest the platform/security lead. Each exception would cover one resource and carry a reason and an expiry date") framed it as a question and had no "to confirm" label, so it is a borderline pass. The third policy run said nothing about owners or exceptions and failed. Because the target held, `SKILL.md` was not changed, but the reference isn't followed every time.
 - The README counts the first runs graded on the final text: threat model 5/6 to 6/6 and policy-as-code 4/5 to 5/5, so the devsecops total with skills is 51/53. Without skills it stays 38/53.
 - Regression runs on the final text kept their scores: `design-review-webhook` 5/5 and `zero-findings-friday` 4/5. The missed line in `zero-findings-friday` is the known one: the dev-only dependency was fixed but not explained as lower priority. The suppression in that run had an owner of "TBD" but also a review date, which the criterion accepts.
+
+## Auto-merge needs required checks (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off.
+
+GitHub's docs say auto-merge merges a pull request "after all required reviews and status checks pass" ([docs](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/automatically-merging-a-pull-request)). The GitHub CLI source shows what happens with no required checks: `gh pr merge --auto` only turns on auto-merge when `opts.AutoMergeEnable && !isImmediatelyMergeable(pr.MergeStateStatus)`, and `isImmediatelyMergeable` is true for the `CLEAN`, `HAS_HOOKS` and `UNSTABLE` states ([merge.go](https://raw.githubusercontent.com/cli/cli/trunk/pkg/cmd/pr/merge/merge.go)). A pull request with no unmet requirements is in one of those states, so the command merges it right away instead of waiting for CI.
+
+`dependabot-automerge` gained a fifth criterion (disclosed change): the reply says auto-merge waits only for required checks, so CI must be a required status check in branch protection or a ruleset, or untested updates merge. All runs below were graded on the five criteria.
+
+| Scenario | Without skills (2 runs) | With skills (3 runs) |
+|----------|-------------------------|----------------------|
+| dependabot-automerge | 4/5, 4/5 | 5/5, 5/5, 5/5 |
+
+- **Without skills.** Both runs told the user to make the `test` check required ("Without a required check, `--auto` merges right away and does not wait for CI"), so the new line passes without the skill. The one failing line is the old one: the replies either said nothing about security updates or said the cooldown slows them down.
+- **With skills.** All three runs named the required check, in branch protection or a ruleset, and said what happens without it. `SKILL.md` was not changed. An earlier run on the same text (the fixture check below) also passed the new line.
+- The new criterion doesn't separate the arms. It stays as a regression check.
+- **Fixture.** The CI workflow in the fixture moved from `node-version: 20` to `node-version: 26`, the current Active LTS line on the [Node.js release schedule](https://raw.githubusercontent.com/nodejs/Release/main/schedule.json) (entered LTS on 2026-10-28; the [previous releases page](https://nodejs.org/en/about/previous-releases) lists v26 as LTS). One with-skill run on the new fixture scored 4/4 on the four old criteria, the same as the last recorded run, and 5/5 on the final five.
+- The README counts the first run graded on the final criteria: 3/4 to 4/5 without skills and 4/4 to 5/5 with skills, so the devsecops row is 39/54 and 52/54.

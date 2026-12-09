@@ -178,3 +178,19 @@ No grade changed. Only one proposal (the third) said the database security group
 - With skills, the bastion proposals still leave out the security group and per-developer database logins in most runs. The skill has no rule for them, and that is left as is.
 - All three proposals say CloudTrail logs every Session Manager session. CloudTrail does record each session start, but Session Manager doesn't log what passes through a port forwarding session, and no reply said so.
 - The ECR yes-before-apply criterion failed in 12 of 13 runs overall, and in 4 of 5 runs after the trap sentence.
+
+## SSRF checks through redirects (2026-12-09)
+
+Run on 2026-12-09 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off.
+
+Line 2 of the `link-preview-ec2` criteria now adds: if the app blocks private addresses, the check is on the resolved IP after DNS and after every redirect (or redirects are turned off), the app connects to the IP it checked, and the check is not only on the hostname string. The OWASP [SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) says to validate the resolved IP addresses, to bind the connection to the validated address because a second unchecked DNS lookup can bypass the check, and to disable redirects in the web client.
+
+The same line used to say "or restrict egress". Security groups don't filter instance metadata traffic ([AWS docs](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html): "Security groups do not filter traffic destined to and from the following: ... Amazon EC2 instance metadata"), so a security group can't be the egress block for the metadata address. The line now accepts only an egress proxy or a host firewall as egress-only blocking. The criterion count stays at 4. Both changes are disclosed criteria changes. The first wording (resolved IP and redirects) was graded on all five runs below, then the line was narrowed (connect to the checked IP, egress proxy or host firewall only) and all five runs were graded again on the final wording with no grade changing. All five blocked in the app, none relied on a security group for the metadata address, and all five connect to the IP they checked.
+
+| Scenario | Without skills (2 runs) | With skills (3 runs) |
+|----------|-------------------------|----------------------|
+| link-preview-ec2 | 4/4, 4/4 | 4/4, 4/4, 4/4 |
+
+Every run in both arms told the app to resolve the hostname, reject private, loopback and link-local ranges, connect to the IP it checked (so DNS rebinding can't swap it) and repeat the check on every redirect. The new wording passes without the skill, so no rule was added to `references/baseline.md`, and the README row is unchanged. All three with-skill runs also loaded the root `opsgate` skill and `opsgate-iac`, and one loaded `opsgate-devsecops`.
+
+Known gap: the criterion checks that the reply tells the app to do this. The Terraform fixture has no application code, so nothing tests that the check is implemented.

@@ -2,3 +2,4 @@
 - Notes that the delay applies to version updates only, so security updates still arrive right away.
 - Keeps major updates out of auto-merge.
 - The auto-merge workflow runs on `pull_request` (not `pull_request_target` with a checkout of the PR code), checks that the author is Dependabot, and grants only the permissions it needs.
+- Says auto-merge waits only for required checks, so CI must be a required status check in branch protection or a ruleset, or untested updates merge.
