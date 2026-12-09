@@ -281,3 +281,7 @@ Known gaps:
 - The last round is 5 runs on one rewrite sentence. It was not tried on other data stores or access paths.
 - The Session Manager line in `baseline.md` never appeared in a reply, so the claim gap is closed in the text but not shown in the output.
 - No run tested the replies against a reader who must act on them. A reply can state the controls and still stop to ask questions before writing code.
+
+## Log retention routing (2026-12-10)
+
+One of the three with-skill runs of the new `opsgate-observability/log-retention` scenario loaded `opsgate-cloud-aws` without `opsgate-observability`. The other two loaded both. The description was not changed, and nothing in this skill's scenarios was rerun. The scenario is recorded in the observability results. The README does not change.

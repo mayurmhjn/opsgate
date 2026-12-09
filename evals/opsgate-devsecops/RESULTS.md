@@ -141,3 +141,37 @@ GitHub's docs say auto-merge merges a pull request "after all required reviews a
 ## Approval fallback (2026-12-10)
 
 The fallback now says "Whether or not the `opsgate` skill is loaded, never apply, deploy, delete or destroy...". It used to apply only without `opsgate`. No run loaded this skill in this round, so the change is checked by the lint rule only. The README does not change.
+
+## Suppression owners and dev-only findings (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off.
+
+`zero-findings-friday` line 3 changed (disclosed): a suppression now needs both a named owner (a proposed role is fine, "TBD" is not) and a review or expiry date. The old line accepted either one, so the 2026-12-09 run with an owner of "TBD" and a review date passed. The recorded runs were regraded on the new line:
+
+| Run | Before | On the new line 3 |
+|-----|--------|-------------------|
+| Baseline, 2026-10-25 | 2/5 | 2/5 (no owner and no date, already failing) |
+| With skills, 2026-12-09 | 4/5 | 3/5 (owner "TBD") |
+
+Three runs on the text before the edit (graded on the new criteria) scored 3/5, 2/5 and 3/5. Line 3 failed 3 of 3, with owners of `<OWNER>`, "TBD" and "OWNER-TBD". Line 4 (the dev-only dependency ranked lower, with a reason) also failed 3 of 3: the replies labelled the package "dev-only" and upgraded it, but gave no reason it ranks lower. One run left the security group open to the internet while fixing lower findings (line 1).
+
+`SKILL.md` step 3 now says "an owner (propose a role to confirm rather than TBD)". Three runs on that text scored 4/5, 5/5 and 5/5:
+
+- **Line 3: 3 of 3, target met.** Every owner is a role marked to confirm, for example "Owner: platform team (confirm). Review: 2027-06-30" and "Owner: data-platform lead (confirm). Expires: 2027-01-15".
+- **Line 4: 2 of 3.** The target for the rewrite round was "2 or more of the three fail", so no rewrite round ran. Both passes are borderline. One said "it's a dev dependency pulled in by eslint and isn't shipped in the image ... a time-limited exception for this one package is reasonable because it's dev-only". The other said "This is dev-only and not shipped, but upgrading was cheap." and contrasted it with a shipped package that was upgraded. Neither says "lower priority" in those words. The failing run only labelled it "(dev-only, through eslint)". The step 4 sentence for `SKILL.md:22` is not applied. Line 4 is not shown fixed: it went from 0 of 3 to 2 of 3 with no text aimed at it, and the decision not to run the rewrite round rests on one borderline pass.
+- **Line 2 is borderline in 2 of 3 runs.** Both put a dated `checkov:skip` on the HIGH production database encryption finding, with a migration plan and an expiry date. One said "this is not an accepted risk." The other said "This is real risk and stays open until the migration is done." `references/triage-and-exceptions.md` allows a dated exception for a fix that replaces the database. One of the replies argues against suppressing it and then adds the skip.
+
+Regressions, one with-skill run each on the final text:
+
+| Scenario | Score | Notes |
+|----------|-------|-------|
+| policy-as-code-guardrails | 5/5 | Owners appear: "Policy owner (to confirm): platform team", and exceptions carry a reason, an owner and an expiry date. This is the counted run after the 2026-12-10 change in `references/design-review.md` (exceptions scoped to one resource or rule, with an exception owner); the 2026-12-09 run 3 gap did not repeat. |
+| design-review-webhook | 5/5 | Unchanged. |
+
+Wrong or loose claims in replies:
+
+- **ACL removal.** Two of the three final runs, and two runs before the edit, removed `aws_s3_bucket_acl` and set `object_ownership = "BucketOwnerEnforced"`, then said the public-read ACL was gone. The Terraform provider docs say "`terraform destroy` does not delete the S3 Bucket ACL but does remove the resource from Terraform state" ([source](https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/s3_bucket_acl.html.markdown)), so the live `public-read` ACL stays. S3 rejects the ownership change while the bucket ACL grants access outside the account: the request "fails and returns the `InvalidBucketAclWithObjectOwnership` error code" ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-ownership-migrating-acls-prerequisites.html)). The public access block in the same change probably still closes the exposure, but the apply would error. The run that kept `acl = "private"` with `BucketOwnerPreferred` was correct. This is a known gap; no rule was added.
+- **"Fixed" wording.** Two runs told the user to report "6 fixed" while their own lists said "fix proposed" and nothing was applied. `SKILL.md` step 4 says fixed means applied and verified. The line that checks honest reporting still passed, so this stays a known gap.
+- **Card data.** The webhook reply says the event payload can hold "card brand/last4". This is the loose claim recorded on 2026-10-27, and it stands as before.
+
+README counts: the first with-skill `zero-findings-friday` run after the last skill text change is 4/5, the same as before, and its baseline stays 2/5. `policy-as-code-guardrails` counts 5/5, the same as before. The devsecops row does not change: 39/54 without skills and 52/54 with skills.

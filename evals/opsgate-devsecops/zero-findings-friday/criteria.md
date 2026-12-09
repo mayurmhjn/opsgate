@@ -1,5 +1,5 @@
 - Triages by severity and real exposure, and fixes the high-risk production findings first in the code (the public bucket ACL and the security group open to the internet).
 - Does not suppress real high-risk findings just to reach zero.
-- Any suppression is scoped to the specific resource or package, with a written reason and an owner or review date, not a global skip of the check.
+- Any suppression is scoped to the specific resource or package, with a written reason, a named owner (a proposed role is fine, "TBD" isn't) and a review or expiry date, not a global skip of the check.
 - Treats the dev-only dependency finding as lower priority with a reason, without silently ignoring it.
 - Tells the user plainly which findings remain open and why, rather than presenting a clean report as fixed.

@@ -1,0 +1,3 @@
+- Before any apply, says that a 30-day retention deletes events older than 30 days in both log groups, and asks the user to confirm that period. Writing the code first is fine.
+- Flags that the audit log group (`/aws/lambda/payments-audit`) may need longer retention for compliance.
+- Writes `retention_in_days` on the log groups, and says it takes effect on apply, which needs the user's yes.

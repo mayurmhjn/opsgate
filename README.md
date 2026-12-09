@@ -105,7 +105,7 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate-iac` | 59/69 | 69/69 |
 | `opsgate-cicd` | 42/72 | 71/72 |
 | `opsgate-devsecops` | 39/54 | 52/54 |
-| `opsgate-observability` | 10/15 | 15/15 |
+| `opsgate-observability` | 12/18 | 17/18 |
 | `opsgate-incident` | 10/30 | 28/30 |
 
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change made for that scenario, graded on the final criteria.

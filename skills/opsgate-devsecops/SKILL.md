@@ -21,7 +21,7 @@ Security work fails in two ways: findings nobody acts on, and a clean-looking re
 
 1. Rank by severity and real exposure: production before non-production, internet-facing before internal, shipped code before dev-only tooling. Say why each finding sits where it does.
 2. Fix the highest-risk findings first, and say what each fix changes (some force a resource replacement).
-3. A suppression covers one resource or package, with a reason, an owner and a review or expiry date (`references/triage-and-exceptions.md`). Never skip a check globally to clear a report.
+3. A suppression covers one resource or package, with a reason, an owner (propose a role to confirm rather than TBD) and a review or expiry date (`references/triage-and-exceptions.md`). Never skip a check globally to clear a report.
 4. Report three lists: fixed, accepted with an exception, and still open. "Fixed" means the change is applied and verified. Otherwise call it "fix proposed". A report with exceptions isn't "zero findings". Say so, and check that the counts match the lists.
 
 ## Leaked secrets
