@@ -27,4 +27,4 @@ Use policy checks for rules that must always hold, so reviews can focus on judgm
 - Cloud guardrails that hold even outside the pipeline, such as service control policies that deny disabling audit logging. Service control policies don't apply to the management account or to service-linked roles.
 - Admission policies in Kubernetes clusters for image signatures and pod security.
 
-Each policy names its owner and the exception process, so a blocked team knows how to proceed. When the user hasn't named them, propose a role as owner (to confirm) and a time-limited exception with a reason, an owner and an expiry date, approved by the policy owner.
+Each policy names its owner and the exception process, so a blocked team knows how to proceed. When the user hasn't named them, propose a role as policy owner (to confirm) and a time-limited exception for one resource or rule, with a reason, an exception owner and an expiry date, approved by the policy owner.
