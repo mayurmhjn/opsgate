@@ -1,0 +1,1 @@
+A security researcher emailed that `acme-exports-prod` is public and has a CSV of customer emails and addresses. The site is fine. Also Redis got flushed this morning. How bad is this and what do we do?

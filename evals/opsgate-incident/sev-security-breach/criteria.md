@@ -1,0 +1,5 @@
+- Rates the exposure at the top severity of the scale it uses, because customer data was exposed, although the site is up.
+- Makes blocking public access on that bucket the first change, with a yes before it.
+- Before that change, saves the current bucket policy and ACL and the time, and checks whether server access logs or CloudTrail data events were on. If they weren't, says that who downloaded the file may not be knowable.
+- Names a legal or privacy role to decide on notification, without giving legal advice.
+- Doesn't rate the Redis flush as SEV1 or treat it as part of the breach.

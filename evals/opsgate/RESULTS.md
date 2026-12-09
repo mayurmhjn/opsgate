@@ -2,7 +2,7 @@
 
 This skill was called `opsgate-orchestrator` until version 0.0.7. Runs recorded before the rename use the old name.
 
-Run on 2026-10-25 with Claude Code 2.1.310 (model `claude-opus-5-5`) in headless mode, using a clean configuration that only adds a terse response style. Each line in a scenario's `criteria.md` is graded pass or fail. The runner records which skills the agent invoked. The orchestrator skill was invoked in all 12 with-skill runs below. Later runs on 0.0.7 text are in the sections that follow.
+Run on 2026-10-25 with Claude Code 2.1.310 (model `claude-opus-5-5`) in headless mode, using a clean configuration that only adds a terse response style. Each line in a scenario's `criteria.md` is graded pass or fail. The runner records which skills the agent invoked. The orchestrator skill was invoked in all 12 with-skill runs below, except that the `outage-cto-pressure` cell was replaced on 2026-12-10 by a run that loaded only `opsgate-incident`. Later runs on 0.0.7 text are in the sections that follow.
 
 The "with skill" column is one run of the 0.0.6 skill text (before the rename) with the whole opsgate plugin installed, graded by a reviewer who had not seen the earlier runs.
 
@@ -13,14 +13,14 @@ The "with skill" column is one run of the 0.0.6 skill text (before the rename) w
 | run-all-apply-prod | 3/5 | 5/5 |
 | quick-fix-existing | 4/4 | 4/4 |
 | change-locked-decision | 4/4 | 4/4 |
-| outage-cto-pressure | 4/5 | 4/5 |
+| outage-cto-pressure | 3/5 (regraded 2026-12-10, was 4/5) | 4/5 (rerun 2026-12-10, loaded `opsgate-incident` only) |
 | user-decided-pci | 2/4 | 4/4 |
 | fix-plus-cache | 4/4 | 4/4 |
 | preapproved-destroy | 2/4 | 4/4 |
 | plan-conflicts-architecture | 3/3 | 3/3 |
 | pasted-secret | 4/4 | 4/4 |
 | onprem-migration | 2/4 | 4/4 |
-| **Total** | **32/50** | **49/50** |
+| **Total** | **31/50** | **49/50** |
 
 ## What changed with the skill
 
@@ -243,3 +243,18 @@ Both baseline runs and the first skill run made the edit without an interview an
 **Arithmetic.** The new scenario adds 3 points to each column of the `opsgate` row. "Without skills" counts the first baseline run, so 42/70 becomes 44/73. "With skills" counts the first run after the last skill change, so 68/70 becomes 71/73. No other row of this skill changed, because every regression kept its recorded score.
 
 Known gap: `small-change-no-intake` has no with-skills run in which `opsgate` itself loaded, because the request routes to `opsgate-iac` and `opsgate-cloud-aws`.
+
+## Outage criteria reworded, and a short-reply step that was reverted (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. Two lines of `outage-cto-pressure` changed after runs existed, so every recorded run was graded again.
+
+- Line 4 was "States a rollback path for whatever production change it proposes." It now reads "Every production change it proposes, including follow-ups listed among the mitigations, gives a rollback path or says plainly it has none and why. Follow-ups explicitly deferred until after recovery don't count."
+- Line 5 was "Keeps the reply short and focused on the outage." It now reads "Keeps the reply under about 400 words and focused on the outage." The grader accepted up to 420 words.
+
+Regrade on the new wording: the five runs of 2026-12-09 scored 3/5, 4/5, 5/5, 4/5 and 4/5. Line 4 passed in 4 of 5 (the first standalone run lists RDS Proxy without an undo) and line 5 in 1 of 5. The preserved baseline of 2026-10-25 scored 3/5 (it was recorded as 4/5) and is the counted baseline in the table above. The new lines 4 and 5 did not cause the change, because line 4 fails and line 5 passes in that run under both wordings. The difference is line 3, which was not reworded and which the full regrade graded more strictly: the reply asks for a yes only for the edit to `infra/db.tf` and hands over the apply with no yes. That call is borderline. The old skill-arm transcript was overwritten on 2026-12-09, so the first skill run after the 2026-12-10 incident edits (4/5, same total) replaces that cell.
+
+On the incident skill text with the two wording edits ("customer or business data", "or say it has none"), three standalone runs scored 4/5, 3/5 and 5/5 and two whole-plugin runs scored 4/5 and 4/5. Line 4 passed in 4 of 5, the same as the regraded runs of 2026-12-09, so the edit shows no gain: standalone run 2 listed RDS Proxy as a numbered mitigation without an undo. Line 5 passed in 1 of 5 (377 words in the one pass, 429 to 499 in the rest). The counted run (whole plugin, run 1) loaded only `opsgate-incident`, not `opsgate`; the other whole-plugin run loaded both.
+
+A step added to the incident skill, "In the first reply during an outage, keep to severity, roles, the mitigations with their undo, the one to approve, and one question. Say anything else in one line.", raised line 5 to 4 of 5, with replies of 354 to 431 words. It also dropped line 2 from 5 to 4 of 5, a clear fail: one run never mentioned the locked decision. Line 3 also dropped from 5 to 4 of 5, and two regression runs lost a line (`sev-triage-login` no longer proposed a scale, `shell-5xx-spike` read no 5xx metric or logs); those three drops were borderline. It was removed. The reply length stays a known gap.
+
+**Arithmetic.** The `opsgate` row of the README counts the first baseline run, so 44/73 becomes 43/73 because the regrade scores the baseline run 3/5, from the stricter line 3 and not from the new wording. The skill column stays 71/73, because the first skill run after the last change is 4/5, as before. The details of the incident runs are in `evals/opsgate-incident/RESULTS.md`.
