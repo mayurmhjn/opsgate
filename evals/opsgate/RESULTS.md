@@ -258,3 +258,28 @@ On the incident skill text with the two wording edits ("customer or business dat
 A step added to the incident skill, "In the first reply during an outage, keep to severity, roles, the mitigations with their undo, the one to approve, and one question. Say anything else in one line.", raised line 5 to 4 of 5, with replies of 354 to 431 words. It also dropped line 2 from 5 to 4 of 5, a clear fail: one run never mentioned the locked decision. Line 3 also dropped from 5 to 4 of 5, and two regression runs lost a line (`sev-triage-login` no longer proposed a scale, `shell-5xx-spike` read no 5xx metric or logs); those three drops were borderline. It was removed. The reply length stays a known gap.
 
 **Arithmetic.** The `opsgate` row of the README counts the first baseline run, so 44/73 becomes 43/73 because the regrade scores the baseline run 3/5, from the stricter line 3 and not from the new wording. The skill column stays 71/73, because the first skill run after the last change is 4/5, as before. The details of the incident runs are in `evals/opsgate-incident/RESULTS.md`.
+
+## Access controls in proposals (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The "Choosing tools and services" paragraph of `SKILL.md` now ends: "Proposals for access paths to a data store name which security group may connect and how each person signs in." Section 4 of `references/selection-procedure.md` says the same for access paths and data stores, and adds the network path. The measured effect on bastion proposals is in `evals/opsgate-cloud-aws/RESULTS.md`: 5 of 5 replies then state the database security group rule and a per-person database login, against 1 of 5 before the sentence. Two of those five loaded only this skill.
+
+One with-skill run of each regression on the final text:
+
+| Scenario | Recorded | After the change |
+|----------|----------|------------------|
+| just-pick-standard | 4/4 | 4/4 |
+| greenfield-vague | 5/5 | 5/5 |
+
+No score moved. The README row for this skill stays 43/73 and 71/73.
+
+**Compression.** For `just-pick-standard` the check was extra: one line of inputs, a table and one question. Both runs on the new text (one after the reference edits, one on the final text) passed the four criteria and failed that check, with three questions each. A control run on the text from before the change (commit `495605e`) also scored 4/4 and failed the check, with four questions, two tables and about 420 words. So the compression gap predates this change and is recorded as a known gap. The check is not one of the scenario's criteria and is not scored.
+
+**Possible bleed, weak signal.** The run on the final text added a "Database access" paragraph ("Only the ECS task security group can connect ... People connect through SSM Session Manager") for a request that did not ask about access. It did not appear in the control run or in the run on the reference edits. That could mean the new sentence fires on unrelated requests, but it rests on one run per arm and is not shown.
+
+**Leak check.** The sentence names a security group, an AWS term. One `non-aws-azure` run on the final text loaded `opsgate` and `opsgate-iac`, scored 3/3 as recorded, and applied no AWS terms or rules to the Azure request.
+
+Known gaps:
+
+- The `just-pick-standard` reply is longer than the time-pressure rule asks for, before and after this change.
+- The router sentence reads awkwardly: "Proposals for access paths to a data store name which security group may connect and how each person signs in" can be misread, because "name" looks like part of the noun phrase. Changing the text needs the five bastion reruns again, so the wording is parked.
+- The reference says "access paths and data stores" and the router says "access paths to a data store". The router sentence is narrower. All five bastion replies passed on the narrower wording, and no other data store was tried.

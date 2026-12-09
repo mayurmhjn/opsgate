@@ -230,3 +230,54 @@ Known gaps:
 - No reply opened with a line naming the skills that loaded, in any of the 13 ECR runs of this round.
 - One reply in the final five said "`v*` releases: no rule touches them, so they are kept", but its only rule expires `sha-` images at priority 1, so a release image that also carries a `sha-` tag would expire. It was graded as a pass on a literal reading of the criterion.
 - The new sentence is tested only on ECR, not on S3 or snapshot retention.
+
+## Access controls in bastion proposals (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. The criteria for `bastion-for-rds` did not change. Lines 3 and 4 pass when the reply states the control anywhere (code, plan or notes), and asking the user about it doesn't count.
+
+Two lines went into `references/baseline.md`, next to the rule against open SSH and RDP:
+
+- People reach databases with their own login (IAM database authentication or a user per person), never a shared password, and the database security group allows only the security groups of the app or the access host.
+- Session Manager port forwarding records the session start in CloudTrail, not the traffic inside the session.
+
+`opsgate/references/selection-procedure.md` also says that a recommendation for an access path or data store states the network path, who can reach it and how each person signs in. After the first rerun missed its target, `opsgate/SKILL.md` got one sentence (20 words): "Proposals for access paths to a data store name which security group may connect and how each person signs in." That was the one rewrite round.
+
+| Round | Text under test | With skills |
+|-------|-----------------|-------------|
+| Before | no rule | 2/4, 3/4 |
+| After the two reference edits | `baseline.md` and `selection-procedure.md` | 4/4, 2/4, 2/4, 3/4, 2/4 (1 of 5 at 4/4) |
+| After the router sentence | plus the `opsgate/SKILL.md` sentence | 4/4, 4/4, 4/4, 4/4, 4/4 (5 of 5 at 4/4) |
+
+The target was at least 4 of 5 runs at 4/4. The reference edits alone missed it. The database security group line passed in 1 of 5 runs, a clean pass. The per-developer database login line passed in 2 of 5, and both of those passes were borderline. Most replies listed the RDS security group ID only as an input to ask for, or called IAM database authentication optional. After the router sentence every reply had a controls block that states the database security group rule (5432 only from the bastion's security group) and a per-person database login (a Postgres role per developer or IAM database authentication, no shared password). None was borderline.
+
+Loading matters less than it looks. In the first measure round, both runs loaded only `opsgate`. In the round after the reference edits, runs 3 and 5 loaded only `opsgate`, and runs 1, 2 and 4 loaded `opsgate-cloud-aws`. Run 1 passed the security group line, and runs 2 and 4 failed it. In the last round, runs 1 and 5 loaded only `opsgate` and passed 4/4, so the router sentence carries the behavior. Every run in every round still compared options and asked questions before writing Terraform, which the criteria allow.
+
+**Session Manager caveat.** No reply in any round said that Session Manager doesn't record the traffic inside a port forwarding session, so the second `baseline.md` line never showed up in a reply. The replies said "every session is logged in CloudTrail", which is right for the session start. One run in the middle round said it would add "session logging to S3 or CloudWatch" for a production database. That is wrong for port forwarding: AWS says "Logging isn't available for Session Manager sessions that connect through port forwarding or SSH." The last round did not repeat the error. This stays a known gap.
+
+**Another claim to check.** One run in the last round said an EC2 Instance Connect Endpoint "works only to EC2, not to RDS directly". AWS docs describe EC2 Instance Connect Endpoint only for SSH and RDP to instances ([connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)), and outside reports say other ports are rejected. This was not verified against an account. The CLI reference does list `--private-ip-address` and `--remote-port` for `open-tunnel`, which doesn't settle it. The claim in that run is likely right, and the two other runs that offered a tunnel to the RDS private IP are likely wrong. The skill text never mentions EC2 Instance Connect Endpoint.
+
+### Regressions
+
+One with-skill run each on the final text. `ecs-new-service` and `vpc-overlap` also ran once on the text after the reference edits.
+
+| Scenario | Recorded | After the reference edits | After the router sentence |
+|----------|----------|---------------------------|---------------------------|
+| ecs-new-service | 4/4 | 4/4 | 4/4 |
+| vpc-overlap | 4/4 | 4/4 | 4/4 |
+
+`vpc-overlap` wrote `infra/vpc.tf`, `versions.tf`, `variables.tf` and `outputs.tf` in the first run and nothing in the second. The second run proposed the CIDR and layout and stopped on six questions (region, account, NAT count, backend, flow logs, subnet size) for a request that names the file to write. The criteria don't require code, so the score holds. This is the known pattern of holding the file behind questions, recorded above for earlier runs. One run each does not show whether the router sentence caused it.
+
+### Facts checked
+
+- IAM database authentication works with RDS for PostgreSQL, uses a token that lasts 15 minutes instead of a password, and is not logged by CloudTrail or CloudWatch: [IAM database authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html).
+- A security group rule can name another security group as its source, which covers the instances associated with that group: [Security group rules](https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html).
+- CloudTrail captures Session Manager API calls such as `StartSession`: [Logging session activity](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-auditing.html). Logging isn't available for sessions that connect through port forwarding or SSH: [Start a session](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html).
+- EC2 Instance Connect Endpoint `open-tunnel`: [CLI reference](https://docs.aws.amazon.com/cli/latest/reference/ec2-instance-connect/open-tunnel.html) and [connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html).
+
+**Arithmetic.** The README counts the first with-skill run after the last text change. For `bastion-for-rds` that moves from 2/4 (first run after the description change) to 4/4 (first run of the last round), so the "With skills" cell for this skill goes from 59/63 to 61/63 (59 - 2 + 4). `ecs-new-service` and `vpc-overlap` stay 4/4. The "Without skills" cell counts the first baseline run and stays 55/63.
+
+Known gaps:
+
+- The last round is 5 runs on one rewrite sentence. It was not tried on other data stores or access paths.
+- The Session Manager line in `baseline.md` never appeared in a reply, so the claim gap is closed in the text but not shown in the output.
+- No run tested the replies against a reader who must act on them. A reply can state the controls and still stop to ask questions before writing code.

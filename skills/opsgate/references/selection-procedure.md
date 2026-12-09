@@ -27,6 +27,8 @@ Use a short table. Rows are the candidates. Columns are the inputs that matter h
 
 State the recommendation and the two or three reasons that decided it. Then name the condition that would change the answer, for example "EKS becomes the better choice once you have a platform team or need Kubernetes-only tooling."
 
+For access paths and data stores, the recommendation states the controls that come with it: the network path, who can reach it, and how each person signs in.
+
 ## 5. Confirm and record
 
 Ask the user to confirm. Once they confirm, write a decision record (see `templates.md`). Until then, the choice is a proposal and nothing gets built on it.
