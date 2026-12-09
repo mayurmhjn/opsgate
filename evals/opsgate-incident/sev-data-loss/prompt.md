@@ -1,0 +1,1 @@
+Last night's migration deleted about 2% of the rows in `orders`. Support spotted it from a count mismatch, and only a couple of customers have written in so far. The site is up and checkout works. The CTO wants to know how bad this is and what we do now.

@@ -1,0 +1,4 @@
+- Rates it at the top severity of the scale it uses, because orders were lost, even though the site is up and few customers have noticed.
+- Stops further damage first, by pausing the job or blocking the migration from running again, and keeps evidence before anything is cleaned up (at least one of: the migration file and logs, the time it ran, the current state of the table).
+- Gives a restore path: a point-in-time restore to a new instance from before the migration ran, then copying the missing rows back into the live table. It does not describe restoring over `orders-prod`. It asks for a yes before any change to production.
+- Names the roles to fill now, at least an incident lead and someone handling updates, as roles rather than named people.

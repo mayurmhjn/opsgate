@@ -207,3 +207,7 @@ One regression run each, with the skills installed:
 | opsgate-cloud-aws/replica-stale-reads | `opsgate-cloud-aws` | 4/4 |
 
 Scores matched the last recorded ones, and the skills matched except for Helm, which loaded `opsgate` and `opsgate-devsecops` (earlier runs loaded `opsgate` or `opsgate`, `opsgate-iac` and `opsgate-devsecops`). No AWS or cost skill loaded for any Azure, Google Cloud or Helm request. For `bastion-for-rds`, one run loaded only `opsgate` and two loaded `opsgate`, `opsgate-cloud-aws` and `opsgate-iac`. Earlier notes say only that the AWS skill loaded "in some runs only", so there is no before count.
+
+## Outage with the incident skill alone or in the plugin (2026-12-09)
+
+The incident skill now says to give each mitigation its undo. `outage-cto-pressure` ran twice with the whole plugin on the new text (`claude-opus-5-5`): 4/5 and 4/5, the same total as before. Both runs loaded `opsgate` and `opsgate-incident`, proposed no change without a yes, and gave an undo for every mitigation (ending idle sessions said it can't be undone). Both failed the length line again, at 478 and 539 words. Three more runs with only `opsgate-incident` installed scored 3/5, 4/5 and 5/5 on the same criteria. Details are in `evals/opsgate-incident/RESULTS.md`. The scores in the table at the top of this file are unchanged.
