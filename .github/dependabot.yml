@@ -10,3 +10,13 @@ updates:
       actions:
         patterns:
           - "*"
+
+  # Eval fixtures are sample repos for agents to read. Never update them.
+  - package-ecosystem: "npm"
+    directories:
+      - "/evals/**"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
