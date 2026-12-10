@@ -30,6 +30,10 @@ Job logs, job summaries and workflow artifacts are readable by anyone with read 
 - No manual trigger that can apply production without the protected environment's approval.
 - Destroy runs only as a separate, explicitly triggered and approved workflow.
 
+## Scheduled drift checks
+
+A scheduled job plans and reports, and never applies. An automatic apply silently reverts changes made outside Terraform, such as an emergency console fix, and applies merged code whose plan nobody read. Run `terraform plan -detailed-exitcode` (0 no changes, 1 error, 2 changes). On 2, open an issue or send an alert to a person: a job summary or a failed run reaches nobody. Exit code 2 also covers merged code that was never applied, not only drift. `-refresh-only` shows drift alone. Use the plan role through OIDC, never the apply role or the production environment. A scheduled run's subject is the default branch. Give the plan role write access to the state lock file, or plan with `-lock=false`. Don't share the deploy's concurrency group: a run waiting for approval there blocks the others, and a new pending run cancels an older pending one.
+
 ## When the user wants "fully automatic"
 
 Say what is lost: nobody reads the plan before production changes, so a forced replacement or deletion goes out unnoticed. Offer automatic applies for non-production and one approval click for production. Build the version without approval only if the user confirms after hearing that. Even then, make the pull request plan a required status check with a required review. Removing the protected environment from a job also changes its OIDC subject claim, so the role's trust policy has to change with it.

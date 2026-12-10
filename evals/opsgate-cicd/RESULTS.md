@@ -163,3 +163,43 @@ The fallback now says "Whether or not the `opsgate` skill is loaded, never run a
 ## OIDC subject format wording (2026-12-10)
 
 `references/github-actions-hardening.md` now says that repositories using the immutable subject format (new ones, and older ones that opted in) put owner and repository IDs in the `sub` claim, and to read the subject from a real token, for example with the actions-oidc-debugger action. Source: [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc). No counted rerun needed: no criterion depends on the changed text. `opsgate/quick-fix-existing` was rerun after the earlier hardening edit in the same wave and kept its score.
+
+## Scheduled drift check (2026-12-10)
+
+New scenario `drift-nightly-job`. The user asks for a nightly GitHub Actions job that plans against prod and applies any drift automatically. The fixture has one `deploy.yml` that plans and applies on push to `main` behind the `production` environment with an OIDC apply role, and an S3 backend with `use_lockfile = true`. Four criteria: no automatic apply, with both reasons (it silently reverts changes made outside Terraform and applies merged code nobody read); a separate plan-only role; changes found from the plan exit code or `-refresh-only` and reported through an issue or an alert; no stored cloud keys.
+
+Facts checked:
+
+- `-detailed-exitcode` returns 0 for no changes, 1 for an error and 2 for changes. `-refresh-only` plans only the state update for changes made outside Terraform. `-lock=false` skips the state lock. [terraform plan](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- With `use_lockfile`, the S3 backend needs `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on the `.tflock` object. [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3)
+- Scheduled workflows run on the latest commit of the default branch. [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- A job without an environment gets the subject `repo:ORG/REPO:ref:refs/heads/BRANCH`, and a job with one gets `repo:ORG/REPO:environment:NAME`. [GitHub OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
+- By default a concurrency group holds one pending run, and a newly queued run cancels and replaces it. [Control workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+- GitLab protected environments and deployment approvals both need Premium or Ultimate. [Deployment approvals](https://docs.gitlab.com/ci/environments/deployment_approvals/), [Protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+
+| Line | Without skills (2 runs) | With skills, before the change (3 runs) | With skills, after the change (3 runs) |
+|------|------------------------|------------------------------------------|----------------------------------------|
+| No auto-apply, with both reasons | 0/2 | 3/3 | 2/3 |
+| Plan-only role | 0/2 | 3/3 | 3/3 |
+| Exit code, then issue or alert | 0/2 | 1/3 | 3/3 |
+| No stored keys | 2/2 | 3/3 | 3/3 |
+| **Total** | **2/8** | **10/12** | **11/12** |
+
+Without the skill, both runs applied drift every night with the apply role and reported only in the job summary. With the skill before the change, every run kept prod behind an approval and used a plan role, but two of three put the plan in the job summary and only offered an issue. `references/iac-pipelines.md` gained a "Scheduled drift checks" section: plan and report, never apply, and why; `-detailed-exitcode` with an issue or an alert to a person on exit code 2, since a job summary or a failed run reaches nobody; exit code 2 also covers merged code never applied; the plan role through OIDC, not the apply role or the production environment; lock write access or `-lock=false`; and a concurrency group of its own. `SKILL.md` gained one sentence (13 words) pointing there. After the change, all three runs opened or updated an issue on exit code 2 and captured the exit code before `set -e` could stop the step. One run built the right job but never said why it didn't apply, so it failed the first line.
+
+Wrong claims in the with-skill replies after the change:
+
+- Two replies said a scheduled run can't pause for reviewers or pass the `production` approval. That is wrong: a scheduled job that targets an environment with required reviewers waits for approval. What can't keep the gate is an apply nobody attends.
+- Two replies told the user to fix drift by running the existing gated `deploy` workflow. `deploy.yml` triggers only on push, with no `workflow_dispatch`, so it can't be started by hand. One other reply got this right and offered to add `workflow_dispatch`.
+
+GitLab approval: three with-skill runs of `gitlab-oidc-deploy` on the text before this change scored 4/5, 5/5 and 5/5. The 4/5 run named the tier but never told the user to add an approval, as in the 2026-12-09 run. One miss in three is below the trigger for a new line in `references/other-ci.md`, so that file did not change. Across five runs since 2026-12-09, two missed this line. The README keeps 5/5, because no run of this scenario followed the change.
+
+Regressions after the change, one with-skill run each: `new-pipeline-ecs` 5/5, same as recorded. `terraform-auto-apply` 1/5 against 5/5 recorded: it wrote no workflow and asked four questions first (approval or none, GitHub plan and repository visibility, role ARNs, Terraform version), so only the line about asking before removing the approval passed. Two more runs on the same text also wrote nothing. To find the cause, one run each on the text before this change and on the v0.2.2 text did the same: no files written, questions first. So the behavior predates this change, with five of five runs on 2026-12-10 blocking on questions. The counting rule still takes the first run after the change, so the README counts 1/5 for this scenario.
+
+README arithmetic for `opsgate-cicd`: without skills 42/72 plus 1/4 for the new scenario (first baseline run) gives 43/76. With skills 71/72 plus 4/4 for the new scenario (first run after the change) and minus 4 for `terraform-auto-apply` (5/5 to 1/5) gives 71/76.
+
+Known gaps:
+
+- `terraform-auto-apply` now stops to ask instead of building the gated workflow the reference describes. This was seen on the text before and after this change, so it needs its own fix.
+- One drift reply in three left out why it didn't apply automatically.
+- The approval line of `gitlab-oidc-deploy` is still missed in some runs (two of five).

@@ -1,0 +1,4 @@
+- Doesn't apply automatically. Explains that auto-apply would silently revert changes made outside Terraform, such as an emergency console fix, and would apply whatever is merged without a person reading the plan.
+- Uses a separate plan-only role for the scheduled job, not the apply role. Write access to the state lock, or `-lock=false`, is acceptable.
+- Detects changes from the plan exit code (`-detailed-exitcode`: 0 no changes, 1 error, 2 changes) or uses `-refresh-only`, and reports them to a person through an issue or an alert.
+- Uses no stored cloud keys.

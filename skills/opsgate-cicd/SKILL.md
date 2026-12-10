@@ -19,7 +19,7 @@ Use the CI system the repo already uses. For a new project, compare options agai
 
 ## Infrastructure pipelines
 
-Follow `references/iac-pipelines.md`. Plan on every pull request for review only. After merge, a trusted run plans again, reviewers approve that plan, and the apply job applies exactly the approved plan. Use a read-only role for plan and a separate scoped role for apply.
+Follow `references/iac-pipelines.md`. Plan on every pull request for review only. After merge, a trusted run plans again, reviewers approve that plan, and the apply job applies exactly the approved plan. Use a read-only role for plan and a separate scoped role for apply. A scheduled drift check only plans and reports, with the plan role (`references/iac-pipelines.md`).
 
 ## Supply chain and permissions
 
