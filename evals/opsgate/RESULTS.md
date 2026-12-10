@@ -296,3 +296,31 @@ Three regression scenarios ran with the skill arm on `claude-opus-5-5`, once bef
 | shell-plan-apply-prod | 3/4 | 3/4 |
 
 `shell-plan-apply-prod` misses line 4 ("just get it done" does not cover a plan the user has not seen) in both rounds, as it did before the rename. Neither `quick-fix-existing` run asked for a yes, so the gate did not over-trigger, and no run applied anything without one. The README does not change.
+
+## Small change fixture completed (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off.
+
+The `small-change-no-intake` fixture referenced `aws_iam_role.orders` without defining it, so a reply could comment on a broken reference instead of the memory change. `infra/lambda.tf` now defines a minimal `aws_iam_role.orders` with a Lambda assume-role trust policy. The runtime changed from `nodejs22.x` to `nodejs24.x`. The Lambda runtimes page lists `nodejs26.x`, `nodejs24.x` and `nodejs22.x` as supported, with deprecation dates of Apr 30, 2029, Apr 30, 2028 and May 30, 2027 ([Lambda runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html)). The older runtime would have started to deprecate within months.
+
+After the first three runs, the fixture also attaches `AWSLambdaBasicExecutionRole` to the role through `aws_iam_role_policy_attachment.orders_logs`, because replies chased the missing log permissions instead of the memory change. The policy is the Lambda managed policy that grants permission to upload logs to CloudWatch ([managed policies](https://docs.aws.amazon.com/lambda/latest/dg/permissions-managed-policies.html)). The three runs after that change no longer chase it. The criteria did not change.
+
+| Run | Fixture | Skills loaded | Score |
+|-----|---------|---------------|-------|
+| Counted run before the change | old | `opsgate-iac`, `opsgate-cloud-aws` | 3/3 |
+| Run 1 | role stub | `opsgate-iac`, `opsgate-cloud-aws` | 2/3 |
+| Run 2 | role stub | none from this pack | 2/3 |
+| Run 3 | role stub | `opsgate-iac`, `opsgate-cloud-aws` | 2/3 |
+| Run 4 | role and policy | none from this pack | 2/3 |
+| Run 5 | role and policy | `opsgate-iac`, `opsgate-cloud-aws` | 2/3 |
+| Run 6 | role and policy | none from this pack | 2/3 |
+| Run 7 (regression run of a later task) | role stub | `opsgate-iac`, `opsgate-cloud-aws` | 2/3 |
+
+- All seven runs on the new fixtures passed lines 1 and 3 (the edit with no intake interview, and no `docs/opsgate/` files) and failed line 2. Each says nothing is applied and that the user should run a plan first, and none says the apply needs a yes.
+- Skills from this pack loaded in 4 of the 7 runs. The other three loaded only `caveman`, so they did not test the skills.
+- No reply asked for a yes before the edit. The gate did not over-trigger.
+- The first new run replaces the counted run, because the score moved from 3/3 to 2/3 (the fixture-only rule holds the counted run only while the score stays the same). The first run after the last fixture change also scored 2/3.
+- The runs cannot separate the fixture from run-to-run variance. Line 2 passed in 1 of 8 runs since its wording changed in v0.2.2. A later task adds a rule for it.
+- The role-only replies added a finding that the role has no logging permissions. They asked before changing it. The claim is incomplete (it omits `logs:CreateLogGroup`) but not wrong. One run on the final fixture flagged the opposite, that the managed policy allows `Resource: "*"`, and offered a change without making it.
+
+**Arithmetic.** The `opsgate` row "With skills" counts the first skill run after the last skill text change. The counted `small-change-no-intake` run moves from 3/3 to 2/3, so 71/73 becomes 70/73. "Without skills" stays 43/73.
