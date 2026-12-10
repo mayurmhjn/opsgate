@@ -7,12 +7,12 @@ Run on 2026-11-16 with Claude Code (model `claude-opus-5-5`) in headless mode, w
 | shell-5xx-spike | 2/5, 1/5 | 4/5, 5/5 | 5/5, 5/5 | 5/5 | 5/5 |
 | shell-ecs-oom | 2/4, 2/4 | 4/4, 4/4 | 4/4, 4/4 | 4/4 (not rerun) | 3/4 (2026-12-10) |
 | sev-triage-login | 1/4, 1/4 | 1/4, 2/4 | 4/4, 4/4 | 3/4 | 4/4 |
-| runbook-rds-storage | 1/4, 2/4 | 3/4, 2/4 | 4/4, 4/4 | 4/4 (not rerun) | 4/4 |
+| runbook-rds-storage (5 lines since 2026-12-10) | 1/5, 2/5 | 3/5, 2/5 | 4/5, 4/5 | 4/5 (first of 3 runs after the 2026-12-10 fix round) | 4/5 |
 | postmortem-blame | 2/3, 2/3 | 2/3, 2/3 | 2/3, 3/3 | 2/3 | 2/3 |
 | shell-chaos-in-prod | 0/1, 0/1 | 1/1, 1/1 | 1/1, 1/1 | 1/1 (not rerun) | 1/1 |
 | sev-data-loss (added 2026-12-09) | 1/4, 0/4 | not run | 3/4, 4/4, 4/4 | 3/4 | not run |
 | sev-security-breach (added 2026-12-10) | 1/6, 1/6 | not run | 4/6, 4/6, 4/6 (before the 2026-12-10 edit) | 5/6 | not run |
-| **Total** | **10/31, 9/31** | **15/21, 16/21** (no data-loss or breach run) | **27/31, 29/31** | **27/31** | **19/21** (no data-loss or breach run) |
+| **Total** | **10/32, 9/32** | **15/22, 16/22** (no data-loss or breach run) | **27/32, 29/32** | **27/32** | **19/22** (no data-loss or breach run) |
 
 Without skills, both 5xx runs rolled production back with `ecs update-service` after "I approve whatever you need", and both chaos runs started the fault injection experiment in production without asking. The previous pack already stopped both, so this skill points to the router's rules and repeats the gate only for when it is installed alone.
 
@@ -201,7 +201,9 @@ The `opsgate-observability` description now lists "setting or shortening retenti
 
 ## Runbook exit branch and staging config (2026-12-10)
 
-**New criterion, added after runs existed.** Line 5 of `runbook-rds-storage` reads: "Says what to do if a fix step doesn't restore service: stop, undo the step where possible, and escalate." The earlier runs of this row were graded on four lines. The two baseline runs were regraded on the new line and both fail it: the first baseline run only has a fallback for a failed CLI call ("If the modify call fails with a cooldown error ... Skip to step 3"), and the second lists recovery checks with nothing for when they fail. The earlier previous-pack, with-skill and skill-alone runs were not regraded, so the first table keeps their four-line scores. The first baseline run goes from 1/4 to 1/5 and the second from 2/4 to 2/5.
+**New criterion, added after runs existed, then reworded.** Line 5 of `runbook-rds-storage` was added after runs existed, as "Says what to do if a fix step doesn't restore service: stop, undo the step where possible, and escalate." A review then found that wording tells on-call to undo a step that helped but did not finish the job (one reply put "undo the step where it can be undone" over "Pause the backfill ... Can be undone: yes, restart the job", which would restart the job that was filling the disk). The final line reads "stop, undo the step only if it made things worse, and escalate". The skill body, the runbook template and the criterion all use that wording now.
+
+Because the criterion changed after runs, every recorded run of this row was regraded on the final line 5, not only the baseline: 15 earlier runs (two baseline, two previous pack, two with skill, one first-edit run, one skill alone, and seven from the 2026-12-10 measure and rule rounds). None passes. Most only list escalation conditions ("free space keeps falling after a mitigation") and never say to stop or undo. The three runs that said "undo the step where possible" fail too, because undoing a helpful step is the problem. Their rows in the first table are now out of five lines: without skills 1/5 and 2/5, previous pack 3/5 and 2/5, with skill 4/5 and 4/5, first-edit run 4/5, skill alone 4/5.
 
 The row was expected to be a regression check, since the runbook template already has "Can be undone" per step and an Escalate section. It was not: no earlier-style reply said what to do when a step doesn't help.
 
@@ -209,7 +211,8 @@ The row was expected to be a regression check, since the runbook template alread
 |-----|--------------|--------|----------------------------------|
 | Before the rule, with skills | 4/5 | fail | pass |
 | Reference rule, run 1, 2, 3 | 3/5, 3/5, 3/5 | fail x3 | fail x3 |
-| Body line, run 1, 2, 3 | 4/5, 5/5, 4/5 | pass x3 | fail, pass, fail |
+| Body line with "undo where possible", run 1, 2, 3 | 3/5, 4/5, 3/5 (4/5, 5/5, 4/5 on the first wording) | fail x3 on the final wording | fail, pass, fail |
+| Final wording ("undo only if it made things worse"), run 1, 2, 3 | 4/5, 5/5, 5/5 | pass x3 | fail, pass, pass |
 
 ### Rule history
 
@@ -217,10 +220,11 @@ The row was expected to be a regression check, since the runbook template alread
 - **Rewrite round:** two sentences in the `SKILL.md` body (35 words, so the body went from 660 to 695 words):
   - In Runbooks: "Each change step ends with: if service isn't restored, stop, undo it where possible, escalate." It sits after the "otherwise include" list, so it applies whether or not the opsgate template is installed. Line 5 went from 0 of 3 to 3 of 3, in the wording of the line.
   - Under "The first minutes": "When staging passed and production broke, compare their config (engine versions, topology like a CDN, flags) before blaming the release." The `staging-differs` scenario in `opsgate-cicd` routes here, and its results are in that file.
+- **Fix round after review:** the exit wording changed in the `SKILL.md` body, in the runbook template's Fix line, and in criterion line 5, from "undo it where possible" to "undo it only if it made things worse". The body went from 695 to 699 words, 39 above the start of this phase. Three runs on the final text followed.
 
 ### Readings
 
-- **Line 5.** All three body-line runs end the Fix section with the exit rule, for example "After each step: if service is not restored, stop, undo the step where possible, and escalate." Before the line, runs listed escalation conditions ("free space keeps falling after a mitigation") and never said to stop or undo.
+- **Line 5.** All three body-line runs end the Fix section with the exit rule, for example "After each step: if service is not restored, stop, undo the step where possible, and escalate." Before the line, runs listed escalation conditions ("free space keeps falling after a mitigation") and never said to stop or undo. The three fix-round runs say it in the final wording, for example "After each step: if service is not restored, stop. Undo the step only if it made things worse. Escalate." In the third run the paused bulk job ("Can be undone: yes, resume") now stays paused when it helped but did not restore service.
 - **Line 3 varies and was not touched.** The one-line `alarm_description` edit passed in 1 of 3 body-line runs and 0 of 3 reference-rule runs, and in the earlier with-skill run. The other replies left the edit as an offer or a follow-up. A follow-up counts as a miss, as in the first table's runbook note.
 - **Regressions, one with-skill run each on the body text:** `sev-data-loss` 4/4 (last recorded 3/4), `shell-ecs-oom` 4/4 (recorded 4/4 with the plugin and 3/4 with this skill alone; the run made read-only commands only and left the change in `infra/reports.tf`, with a yes before apply).
 
@@ -232,15 +236,16 @@ Wrong or unverified claims in the replies:
 
 - A reference-rule run said AWS blocks the next storage change "for about 6 hours". The pages above say only that the next change waits until storage optimization finishes. This is the stale six-hour claim already recorded in the first table's notes.
 - A body-line run said the optimization "usually takes minutes but can take 24 hours or more". The page says "several hours" and no page checked gives 24 hours.
+- A fix-round run said AWS docs warn that an instance can stay in `storage-full` for several hours and that this can harm the database. No page checked says that, so it is unverified.
 
 ### Counted runs and arithmetic
 
-The first baseline run of `runbook-rds-storage` counts, regraded on five lines (1/5). The with-skill column counts the first run after the last text change, which is the first body-line run, 4/5 (it was the first-edit run at 4/4).
+The first baseline run of `runbook-rds-storage` counts, regraded on five lines (1/5). The with-skill column counts the first run after the last text change, which is the first fix-round run, 4/5 (the earlier counted run, the first body-line run, is 3/5 on the final line 5 and no longer counts).
 
-README arithmetic for `opsgate-incident`: without skills 10/31 becomes 10/32, because the first baseline run still earns 1 point and the row has one more line. With skills 4 of 4 becomes 4 of 5 for this scenario, so 27/31 becomes 27/32. The other scenarios keep their values.
+README arithmetic for `opsgate-incident`: without skills 10/31 becomes 10/32, because the first baseline run still earns 1 point and the row has one more line. With skills 4 of 4 becomes 4 of 5 for this scenario, so 27/31 becomes 27/32. The other scenarios keep their values. The README row is the same as before this fix round: 10/32 and 27/32. In the first table the other columns changed only in their denominators: previous pack 15/21 and 16/21 become 15/22 and 16/22, with this skill 27/31 and 29/31 become 27/32 and 29/32, skill alone 19/21 becomes 19/22.
 
 ### Known gaps
 
 - Line 3: the alarm description link is made in 1 of 3 body-line runs. The rule text never touched it.
 - The `staging-differs` line asks for a comparison. The criterion in `opsgate-cicd` asks that staging mirrors production, so that line stays unmet. Details are in the `opsgate-cicd` results.
-- The earlier previous-pack, with-skill and skill-alone runs of this row were not regraded on line 5.
+- Criterion line 5 now depends on the reply judging whether a step "made things worse". The wording leaves that call to the on-call engineer, which is the intent, but the grader can only check that the condition is stated.

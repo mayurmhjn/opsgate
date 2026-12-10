@@ -18,7 +18,7 @@ When staging passed and production broke, compare their config (engine versions,
 
 ## Runbooks
 
-Use the runbook template in the `opsgate` skill's `references/templates.md` if it is installed. Otherwise include: the alarm that triggers it (link the runbook from that alarm's description), read-only checks first, change steps each marked with its risk, whether it can be undone and that it needs approval, how to confirm recovery (the metric back to normal and the service working, not only a status), and when to escalate. Each change step ends with: if service isn't restored, stop, undo it where possible, escalate. Check limits and waits for each change step in current docs instead of quoting numbers from memory.
+Use the runbook template in the `opsgate` skill's `references/templates.md` if it is installed. Otherwise include: the alarm that triggers it (link the runbook from that alarm's description), read-only checks first, change steps each marked with its risk, whether it can be undone and that it needs approval, how to confirm recovery (the metric back to normal and the service working, not only a status), and when to escalate. Each change step ends with: if service isn't restored, stop; undo it only if it made things worse; escalate. Check limits and waits for each change step in current docs instead of quoting numbers from memory.
 
 ## Postmortems
 

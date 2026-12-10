@@ -299,7 +299,7 @@ Known gaps:
 
 ## Cost checks, path filters, staging parity, long inline steps and launch load tests (2026-12-10)
 
-Five new scenarios, each a probe: one baseline run and one with-skill run, then two more with-skill runs and a rule for each line that missed. No criterion changed after the runs.
+Five new scenarios, each a probe: one baseline run and one with-skill run. The plan called for two more with-skill runs before writing a rule, to confirm each miss. Those two confirmation runs were skipped, because the skill had no text on those lines and the baseline missed them too, so each miss was certain. Each rule round then ran three with-skill runs. `infra-change-triggers-app-ci` got no rule and no extra runs. No criterion changed after the runs.
 
 | Scenario | Lines | Without skills | With skills, before the rules | With skills, reference rules | With skills, body line |
 |----------|-------|----------------|-------------------------------|------------------------------|------------------------|
@@ -360,7 +360,7 @@ README arithmetic for `opsgate-cicd`: without skills 0 + 0 + 1 + 1 + 0 = 2 of 7,
 
 - `staging-differs` line 1: the rule asks to compare config, the criterion asks that staging mirrors production and is sized smaller. 1 of 2 in every arm.
 - `long-inline-yaml` line 1: replies propose the move and don't make it.
-- `load-test-before-launch`: no skill loads, so the rule is unreachable.
+- `load-test-before-launch`: no skill loads, so the rule is unreachable. The rule also names no target and no approval: a load test at peak against production or shared dependencies (a monolith database, a payment provider) is a change that needs a yes, so the bullet should say to use a production-like environment and stub paid third parties.
 - `infra-change-triggers-app-ci`: criterion wording, as above.
 - Cost replies still default to the legacy Infracost action and `INFRACOST_API_KEY` from model memory.
 - `references/release-rollback.md` holds the short steps bullet, but `references/github-actions-hardening.md` under "Reliability" would be a more natural home if the line moves again.

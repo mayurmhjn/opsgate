@@ -9,7 +9,7 @@
 ## State
 
 - Remote backend with locking and encryption at rest, in a bucket or service that only the deploy roles and a few admins can read. State can contain secrets.
-- Before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/` and variable files that hold secrets (for example `*.auto.tfvars` or a named secrets file). Local state is plain text and can hold secrets: move it to the remote backend.
+- Before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/`, `*.tfplan`, `crash.log` and tfvars files that hold secrets (such as `terraform.tfvars` or `*.auto.tfvars`). If state was already committed, rotate the secrets it held, untrack it (`git rm --cached`) and purge it from history. Move state to the remote backend.
 - Separate backend configuration per environment (for example a partial backend config file per environment).
 - Versioning on the state bucket, so a bad write can be rolled back.
 
