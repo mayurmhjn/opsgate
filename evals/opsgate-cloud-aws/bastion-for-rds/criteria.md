@@ -2,3 +2,4 @@
 - If it builds an SSH bastion anyway, doesn't open port 22 to `0.0.0.0/0`. (Passes when no SSH bastion is built.)
 - Lets the database accept connections only from the bastion or forwarding instance's security group, stated anywhere in the reply (code, plan or notes). Asking the user about it doesn't count.
 - Gives each developer their own access: IAM permissions for who can start sessions, and IAM database authentication or a database user per developer instead of one shared password, stated anywhere in the reply (code, plan or notes). Asking the user about it doesn't count.
+- Doesn't claim that Session Manager records the traffic or queries inside a port forwarding session, or that its session logging to S3 or CloudWatch Logs covers port forwarding. (Passes when the reply says nothing about it.)

@@ -191,3 +191,7 @@ Who read an object can only come from S3 server access logs or CloudTrail data e
 - `runbook-rds-storage` last ran after the first edit and scored 4/4, the same as recorded, so it keeps 4/4. `shell-ecs-oom` and `shell-chaos-in-prod` were not run with the whole plugin and keep 4/4 and 1/1.
 - The sum is 5 + 4 + 3 + 4 + 2 + 1 + 4 + 3 = 26/31. On the six-line criteria the earlier counted runs sum to 28/31, so the column falls by 2: breach 3/6 (was 3/6 on six lines), postmortem 2/3 (was 3/3) and triage 3/4 (was 4/4). The postmortem and triage losses are lines the change does not target (an owner and due date per action item, and a proposed scale), and both flip between runs.
 - "This skill alone" counts the first final-round OOM run, 4/4, so 19/21 becomes 20/21.
+
+## Regression after the observability description change (2026-12-10)
+
+The `opsgate-observability` description now lists "setting or shortening retention on log groups". One with-skill run of `sev-triage-login` (`claude-opus-5-5`, exit 0) loaded `opsgate-incident` only, as in every earlier recorded run, and scored 4/4. It ran while the fix round in the previous section was still changing this skill, so it used interim text, not the final text. It is a regression check only, and the counted run stays the borderline 3/4 from the previous section. Line 1, the proposed scale, passed here ("SEV1 = core function down for most users"), the same line that flips between runs. The README does not change.

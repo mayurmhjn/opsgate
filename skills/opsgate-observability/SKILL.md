@@ -1,6 +1,6 @@
 ---
 name: opsgate-observability
-description: Use when setting up or changing monitoring, alarms, alerts, SLOs or error budgets, dashboards, logging or tracing for a deployed service (CloudWatch, Prometheus, Grafana, OpenTelemetry, Datadog and similar), including logging requests or payloads to debug production failures, being paged too often, or reducing alert noise.
+description: Use when setting up or changing monitoring, alarms, alerts, SLOs or error budgets, dashboards, logging or tracing for a deployed service (CloudWatch, Prometheus, Grafana, OpenTelemetry, Datadog and similar), including setting or shortening retention on log groups, logging requests or payloads to debug production failures, being paged too often, or reducing alert noise.
 ---
 
 # opsgate observability
@@ -16,7 +16,7 @@ Monitoring exists to tell a person that users are hurting, early enough to act. 
 ## Logs
 
 - Never log secrets, tokens, card numbers, card security codes or expiry dates, or full request bodies. Log the fields debugging needs (IDs, amounts, error codes, the upstream status) and mask personal data such as email addresses. Check field names against the code that sets them.
-- Set a retention period on every log group you create, because CloudWatch Logs keeps data forever by default unless an account-level retention policy applies (`retention_in_days` in Terraform). For an existing log group without one, recommend a period but ask for it, since audit or compliance needs may require long retention, and say in the plan that a shorter period deletes older data. If the log group isn't in the code, say so and offer to add or import it.
+- Set a retention period on every log group you create, because CloudWatch Logs keeps data forever by default unless an account-level retention policy applies (`retention_in_days` in Terraform). For an existing log group, recommend a period but ask for it, since audit or compliance may need long retention. Say a shorter period deletes older data, naming every log group the change touches, and ask for a yes before applying. If the log group isn't in the code, say so and offer to add or import it.
 
 ## Cost
 

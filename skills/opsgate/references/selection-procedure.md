@@ -27,7 +27,7 @@ Use a short table. Rows are the candidates. Columns are the inputs that matter h
 
 State the recommendation and the two or three reasons that decided it. Then name the condition that would change the answer, for example "EKS becomes the better choice once you have a platform team or need Kubernetes-only tooling."
 
-For access paths and data stores, the recommendation states the controls that come with it: the network path, who can reach it, and how each person signs in.
+When proposing data store access, the recommendation names the network path, which security groups and people may connect, and each person's sign-in.
 
 ## 5. Confirm and record
 

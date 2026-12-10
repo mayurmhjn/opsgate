@@ -101,11 +101,11 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate` | 43/73 | 70/73 |
 | `opsgate-architecture-design` | 14/17 | 17/17 |
 | `opsgate-cost-estimation` | 23/40 | 40/40 |
-| `opsgate-cloud-aws` | 55/63 | 60/63 |
+| `opsgate-cloud-aws` | 56/64 | 62/64 |
 | `opsgate-iac` | 59/69 | 69/69 |
 | `opsgate-cicd` | 42/72 | 71/72 |
 | `opsgate-devsecops` | 39/54 | 52/54 |
-| `opsgate-observability` | 12/19 | 17/19 |
+| `opsgate-observability` | 12/19 | 19/19 |
 | `opsgate-incident` | 10/31 | 26/31 |
 
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change made for that scenario, graded on the final criteria.

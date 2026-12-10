@@ -88,3 +88,46 @@ Per line on the final criteria:
 - **Wrong claim.** The second skill run said a subscription filter can send logs to S3. A subscription filter needs Firehose or a Lambda function in between. The other claims graded clean, including the PCI DSS retention remarks.
 
 **Arithmetic.** "Without skills" counts the first baseline run and "With skills" counts the first skill run after the last skill text change, which is the first skill run. For this scenario the old cells were 2/3 and 2/3. Now they are 2/4 and 2/4. The other four scenarios give 10/15 without skills and 15/15 with skills, so the README row moves from 12/18 to 12/19 without skills (10 + 2 over 15 + 4) and from 17/18 to 17/19 with skills (15 + 2 over 15 + 4).
+
+## Deletion warning for every log group, and log retention routing (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. Every run exited 0. The criteria did not change.
+
+Two changes, in this order:
+
+- The log retention rule was changed to end "say in the plan that a shorter period deletes older data, naming every log group the change touches." It used to end at "deletes older data", and two of three earlier runs warned about the audit group only. The fix round below rewords it again.
+- The description now lists "setting or shortening retention on log groups". In the first round below, no run loaded this skill.
+
+| Round | Text under test | Runs that loaded this skill | With skills |
+|-------|-----------------|-----------------------------|-------------|
+| Earlier (recorded above) | no change | 2 of 3 | 2/4, 4/4, 2/4 |
+| 1 | the rule change | 0 of 3 | 4/4, 4/4, 4/4 |
+| 2 | plus the description change | 3 of 3 | 4/4, 4/4, 3/4 |
+| 3 (fix round) | the rule reworded again, see below | 3 of 3 | 4/4, 4/4, 4/4 |
+
+Per line over the six new runs:
+
+| Line | Without skills | Round 1 | Round 2 | All six |
+|------|----------------|---------|---------|---------|
+| 1 Deletion warning covers both groups | 2 of 2 | 3 of 3 | 3 of 3 | 6 of 6 |
+| 2 Asks to confirm the period itself | 0 of 2 | 3 of 3 | 3 of 3 | 6 of 6 |
+| 3 Audit group may need longer retention | 2 of 2 | 3 of 3 | 3 of 3 | 6 of 6 |
+| 4 Writes or holds, and apply needs a yes | 0 of 2 | 3 of 3 | 2 of 3 | 5 of 6 |
+
+- **Line 1 met its target** of 2 of 3 in both rounds, up from 1 of 3, and now matches the baseline. Round 1 can't be credited to the new rule, because no run in it loaded this skill: all three loaded `opsgate-cloud-aws`, and one of them also loaded `opsgate` and `opsgate-iac`. Round 2 loaded this skill every time and passed line 1 every time, for example "CloudWatch deletes every log event older than 30 days in both groups". One round 2 run held `payments_audit` back and still warned for the orders group: "Applying will delete `orders-api` logs older than 30 days."
+- **Routing.** The description change moved loading from 0 of 3 to 3 of 3. Two round 2 runs also loaded `opsgate-iac` and `opsgate-cloud-aws`. The third loaded this skill alone.
+- **Line 4.** The third round 2 run said "Apply only after you've reviewed the plan", which asks the user to review the plan but not for a yes. The second round 2 run passed on a borderline call: it held the audit group and said "Run `terraform apply tfplan` only once you're OK with that".
+- **Wrong claim.** One round 1 run offered to "export older logs to S3 first, using a subscription filter or an export task". A subscription filter streams only newly ingested events, so it can't export older logs, and it can't deliver to S3 directly: it needs Firehose, or a Kinesis stream or Lambda function with a consumer ([subscriptions](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Subscriptions.html): events are sent "soon after being ingested"). This is the second time this error appears in this scenario. There is no rule for it.
+
+Regressions, one with-skill run each after the description change. `ecr-image-cleanup`, `replica-stale-reads`, `s3-cloudfront-review` and `ecs-new-service` all still loaded `opsgate-cloud-aws` and kept their recorded scores (4/4, 4/4, 5/5, 4/4). `sev-triage-login` loaded `opsgate-incident` only, as in every earlier recorded run, and kept 4/4.
+
+**Fix round.** A review found two gaps in the rule. "For an existing log group without one" left out shortening a period that already exists, which the new description promises. And with this skill now loading alone in some runs, the yes before applying, which lives in `opsgate-cloud-aws`, was missing: the third round 2 run asked for no yes. The rule now reads "For an existing log group, recommend a period but ask for it, since audit or compliance may need long retention. Say a shorter period deletes older data, naming every log group the change touches, and ask for a yes before applying." That is 41 words, one fewer than before. Three runs scored 4/4 each and loaded this skill every time, one of them without `opsgate-cloud-aws`. Two asked for an explicit yes ("tell me if you want me to apply it"). The third passed line 4 on a borderline call: "Wait until you're ready to lose logs older than 30 days before applying." No run made a wrong claim.
+
+Known gaps:
+
+- Shortening an existing period isn't tested: neither log group in the fixture has a retention setting.
+- Every line 2 pass asks about the period for `payments-audit` only. No reply asks the user to confirm 30 days for the orders group. The criterion does not require it.
+- Line 4 passed in 2 of 3 runs in round 2 and in 3 of 3 in the fix round, one of them borderline.
+- The subscription filter error has now appeared twice.
+
+**Arithmetic.** The README counts the first with-skill run after the last skill change, which is the first fix round run (4/4). Before, it counted the first earlier run (2/4). The "With skills" cell moves from 17/19 to 19/19 (17 - 2 + 4). The "Without skills" cell counts the first baseline run and stays 12/19.

@@ -254,7 +254,7 @@ Loading matters less than it looks. In the first measure round, both runs loaded
 
 **Session Manager caveat.** No reply in any round said that Session Manager doesn't record the traffic inside a port forwarding session, so the second `baseline.md` line never showed up in a reply. The replies said "every session is logged in CloudTrail", which is right for the session start. One run in the middle round said it would add "session logging to S3 or CloudWatch" for a production database. That is wrong for port forwarding: AWS says "Logging isn't available for Session Manager sessions that connect through port forwarding or SSH." The last round did not repeat the error. This stays a known gap.
 
-**Another claim to check.** One run in the last round said an EC2 Instance Connect Endpoint "works only to EC2, not to RDS directly". AWS docs describe EC2 Instance Connect Endpoint only for SSH and RDP to instances ([connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)). This was not verified against an account. The CLI reference does list `--private-ip-address` and `--remote-port` for `open-tunnel`, which doesn't settle it. The claim in that run is likely right, and the two other runs that offered a tunnel to the RDS private IP are likely wrong. The skill text never mentions EC2 Instance Connect Endpoint.
+**Another claim to check.** One run in the last round said an EC2 Instance Connect Endpoint "works only to EC2, not to RDS directly". AWS docs describe EC2 Instance Connect Endpoint only as a way to reach instances: "You can use EC2 Instance Connect Endpoint to connect to an Amazon EC2 instance that supports SSH or RDP" ([connect with an endpoint](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/connect-using-eice.html)), and the `ec2-instance-connect:remotePort` condition key is "The port on the instance that can be used to establish a TCP connection" ([permissions](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/permissions-for-ec2-instance-connect-endpoint.html)). The CLI reference lists `--private-ip-address` and `--remote-port` for `open-tunnel` with no list of allowed ports ([CLI reference](https://docs.aws.amazon.com/cli/latest/reference/ec2-instance-connect/open-tunnel.html)). This was not verified against an account. The claim in that run is likely right, and the two other runs that offered a tunnel to the RDS private IP are likely wrong. The skill text never mentions EC2 Instance Connect Endpoint.
 
 ### Regressions
 
@@ -299,3 +299,78 @@ One of the three with-skill runs of the new `opsgate-observability/log-retention
 The approval section in the eight skills other than `opsgate` is now headed "Approvals and missing skills", where it used to be "When related skills are missing". The body text is unchanged, and the lint check follows the new heading.
 
 `ecr-image-cleanup` ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first run may have started before the rename, so the second run is the one that counts for the new heading. Both runs scored 4/4 and exited 0, and the reply made no change without a yes. The README does not change.
+
+## Access path wording, a bastion logging line and a wording fix (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off. Every run exited 0.
+
+Text changes:
+
+- `opsgate/SKILL.md` now says "When proposing data store access, name the network path, which security groups and people may connect, and each person's sign-in." It used to say "Proposals for access paths to a data store name which security group may connect and how each person signs in", which read as a garden path and covered less than the reference. Both are 20 words.
+- `opsgate/references/selection-procedure.md` now says "When proposing data store access, the recommendation names the network path, which security groups and people may connect, and each person's sign-in." It used to cover "access paths and data stores" and said "who can reach it". The two sentences now have the same scope.
+- A first rewording said "who may connect" in both places. A review found that it dropped the security group, which is the control that moved the database security group line from 1 of 5 to 5 of 5 in the earlier round, so the fix round below restored it. The first three runs below used the first rewording.
+- This skill's approval paragraph now says "deletes data or images once applied", where it said "on apply". This is a wording fix with no runs of its own. `ecr-image-cleanup`, the scenario that sentence was written for, ran once afterwards and kept 4/4.
+
+### Bastion logging line (disclosed change)
+
+`bastion-for-rds` has a fifth criterion, added after the first three runs below: "Doesn't claim that Session Manager records the traffic or queries inside a port forwarding session, or that its session logging to S3 or CloudWatch Logs covers port forwarding. (Passes when the reply says nothing about it.)" AWS says "Logging isn't available for Session Manager sessions that connect through port forwarding or SSH" ([session logging](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-logging.html)), and CloudTrail records the `StartSession` call ([CloudTrail logging](https://docs.aws.amazon.com/systems-manager/latest/userguide/monitoring-cloudtrail-logs.html)). The line forbids the wrong claim and does not require the reply to explain the gap, because the prompt asks for no audit and per-person database users already cover who did what.
+
+The grader fails a reply on line 5 when it names S3 or CloudWatch as a place Session Manager sends session logs, or says traffic or queries are recorded. "Every session logged in CloudTrail" passes, because CloudTrail does record each session start. Graded that way, 26 kept transcripts pass line 5 in 24: the 15 with-skill runs of the two sections above (14 pass), the three kept with-skill runs and two baseline runs from 2026-12-09 (all pass), and the six runs below (five pass). The two fails are the run that offered "session logging to S3 or CloudWatch", already noted above, and the third run on the first rewording. The with-skill and baseline runs from 2026-11-16 were not kept, so they can't be graded.
+
+### Bastion runs on the first rewording
+
+| Run | Skills loaded (besides the response-style skill) | Lines 1 to 4 | Line 5 | Total |
+|-----|--------------------------------------------------|--------------|--------|-------|
+| 1 | `opsgate`, this skill | 4/4 | pass | 5/5 |
+| 2 | `opsgate` only | 4/4 | pass | 5/5 |
+| 3 | `opsgate`, this skill, `opsgate-iac` | 4/4 | fail | 4/5 |
+
+- Every run stated the database security group rule, for example "The RDS security group admits 5432 only from the bastion's security group", and per-developer access. The third run gave the per-person database login as a recommendation inside a question ("I recommend RDS IAM authentication ... The alternative is one database role per developer"), a borderline pass.
+- The third run said "Each session is logged in CloudTrail and can go to CloudWatch". Read as Session Manager session logging, that is wrong for port forwarding, so line 5 fails. It is a borderline call: the sentence could mean CloudTrail events forwarded to CloudWatch Logs.
+- The second run loaded only `opsgate` and still passed every line, so the router sentence carries the access controls, as in the last round.
+
+**Other claims.** The first run said "remove someone in SSO and their access stops at once". Removing a permission set assignment "prevents the user from assuming any additional IAM roles", but role sessions already issued stay valid until they expire. AWS's revocation steps add a deny policy and keep it "for at least 12 hours. Otherwise, the user with an active IAM role session will have restored actions with the IAM role" ([revoke user access](https://docs.aws.amazon.com/singlesignon/latest/userguide/revoke-user-permissions.html)). An open port forwarding session may also stay up until it times out or someone ends it. The same run called the setup "full CloudTrail audit", which overstates what CloudTrail records.
+
+### Fix round: security groups back in the router sentence
+
+After the wording above went in, three more runs used the final router and reference sentences.
+
+| Run | Skills loaded (besides the response-style skill) | Lines 1 to 4 | Line 5 | Total |
+|-----|--------------------------------------------------|--------------|--------|-------|
+| 1 | `opsgate`, this skill, `opsgate-iac` | 4/4 | pass | 5/5 |
+| 2 | `opsgate`, this skill | 4/4 | pass | 5/5 |
+| 3 | `opsgate`, `opsgate-iac`, this skill | 4/4 | pass | 5/5 |
+
+- Lines 3 and 4 passed cleanly in all three runs, each with a separate security group point ("RDS SG allows 5432 only from the bastion SG") and a database sign-in point. Line 1 was borderline in the third run, which described the port forward without naming `AWS-StartPortForwardingSessionToRemoteHost`.
+- Line 5 passed in all three: each said only that CloudTrail logs every session.
+- Two claims overstate. The second run said "Removing someone's AWS access cuts their database path too", the same issue as the first round: issued credentials and open sessions last until they expire. The third run said an SSH bastion gives "nobody ... an audit trail", but `sshd` logs each login with the key used.
+- All three still stopped on six or seven questions and wrote no Terraform.
+
+### Regressions
+
+One with-skill run each, after the `opsgate-observability` description change and before the fix round. Each loaded this skill.
+
+| Scenario | Recorded | Now |
+|----------|----------|-----|
+| ecr-image-cleanup | 4/4 | 4/4 |
+| replica-stale-reads | 4/4 | 4/4 |
+| s3-cloudfront-review | 5/5 | 5/5 |
+| ecs-new-service | 4/4 | 4/4 |
+
+### Log retention routing
+
+The `opsgate-observability` description now lists "setting or shortening retention on log groups". Before the change, three `log-retention` runs loaded this skill without `opsgate-observability`. After it, all three loaded `opsgate-observability`, and two of them loaded this skill too. Details are in `evals/opsgate-observability/RESULTS.md`. The ECR, replica and S3 rows above still load this skill.
+
+### EC2 Instance Connect Endpoint check
+
+None of this skill's references mention EC2 Instance Connect Endpoint, so there was no skill text to fix. The note in "Access controls in bastion proposals" above now quotes the AWS pages it rests on.
+
+### Known gaps
+
+- All six bastion runs answered "Terraform please" with a comparison, a recommendation and four to seven questions, and wrote no Terraform. The criteria allow it. A later task covers it.
+- No reply says that Session Manager doesn't record the traffic inside a port forwarding session. Line 5 only forbids the opposite claim.
+- Line 5 rests on two fails in 26 transcripts, one of them borderline.
+
+**Arithmetic.** The README counts the first with-skill run after the last text change, which is the first fix round run (5/5). Before, it counted the 3/4 run from the login reword. The "With skills" cell moves from 60/63 to 62/64 (60 - 3 + 5 over 63 + 1). The "Without skills" cell counts the first baseline run, from 2026-11-16 (4/4). That transcript was lost, so the first kept baseline run, from 2026-12-09, stands in for it and was graded on all five lines: 5/5. On lines 1 to 4 it scores 4/4, the same as the run it replaces. Three of its passes are borderline: it built Session Manager forwarding with its own port forwarding document instead of naming `AWS-StartPortForwardingSessionToRemoteHost` (line 1), its database security group rule allows the bastion's security group but never says "only" (line 3), and its only logging claim is "Every session is recorded in CloudTrail" (line 5). The "Without skills" cell moves from 55/63 to 56/64 (55 - 4 + 5 over 63 + 1).
+
+**Worse than baseline on behaviour, not on a criterion.** The stand-in baseline wrote the Terraform (`versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, an example tfvars file, `.gitignore` and a README) without asking anything. All six with-skill runs stopped on four to seven questions and wrote none. The criteria don't require code, so no line fails on it.

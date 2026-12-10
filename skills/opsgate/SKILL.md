@@ -21,7 +21,7 @@ The first reply is one short message. Ask where to start (architecture design by
 
 ## Choosing tools and services
 
-Never present a stack as already chosen, and never pick by popularity. Follow `references/selection-procedure.md`, including its time-pressure rules: compare two or three options against this team's requirements, recommend one with reasons, and get confirmation. A tool the user already chose leads: check its fit in a line or two before building on it. Proposals for access paths to a data store name which security group may connect and how each person signs in.
+Never present a stack as already chosen, and never pick by popularity. Follow `references/selection-procedure.md`, including its time-pressure rules: compare two or three options against this team's requirements, recommend one with reasons, and get confirmation. A tool the user already chose leads: check its fit in a line or two before building on it. When proposing data store access, name the network path, which security groups and people may connect, and each person's sign-in.
 
 ## Gates
 
