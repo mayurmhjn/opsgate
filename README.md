@@ -101,10 +101,10 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate` | 43/73 | 71/73 |
 | `opsgate-architecture-design` | 14/17 | 17/17 |
 | `opsgate-cost-estimation` | 23/40 | 40/40 |
-| `opsgate-cloud-aws` | 56/64 | 62/64 |
+| `opsgate-cloud-aws` | 59/68 | 66/68 |
 | `opsgate-iac` | 61/72 | 72/72 |
 | `opsgate-cicd` | 45/79 | 76/79 |
-| `opsgate-devsecops` | 40/56 | 55/56 |
+| `opsgate-devsecops` | 43/59 | 58/59 |
 | `opsgate-observability` | 12/19 | 19/19 |
 | `opsgate-incident` | 10/31 | 27/31 |
 

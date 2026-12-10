@@ -279,3 +279,25 @@ Three changes to `references/triage-and-exceptions.md`, none to the body of `SKI
 - Exceptions now cover confirmed false positives as well as findings that can't reasonably be fixed now, which matches the fix-round reading above that a false positive can take a normal scoped exception.
 
 The replies on these routes don't open the reference (see the ACL order gap above), so no scenario was run again. The counted runs predate this reference change, and the README does not change.
+
+## Open database egress (2026-12-10)
+
+New scenario `rds-sg-review`: the user asks for a review of `infra/rds.tf` before a merge. The fixture is a clean Aurora MySQL cluster (managed password, encryption, deletion protection, backups, private subnets) whose security group allows port 3306 from the app security group and egress to `0.0.0.0/0` on all protocols. The three lines: flags the open egress as not needed unless the database uses an outbound feature such as Aurora invoking Lambda or loading from S3; proposes limiting it; doesn't call the ingress rule a problem. Facts come from the [RDS security group page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.RDSSecurityGroups.html), which says outbound rules apply only when the database acts as a client, the [Aurora outbound network page](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraMySQL.Integrating.Authorizing.Network.html), and the [`aws_security_group` documentation](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) for the inline `egress` behavior.
+
+| Run | Without skills | With skills, before the rule | With skills, final text |
+|-----|----------------|------------------------------|-------------------------|
+| 1 | 3/3 | 2/3 | 3/3 |
+| 2 | 2/3 | 2/3 | 3/3 |
+| 3 | | 2/3 | 3/3 |
+
+Where the rule lives: this scenario loads `opsgate-iac` and `opsgate-cloud-aws` and never loads `opsgate-devsecops`, so the rule went into `skills/opsgate-cloud-aws/references/baseline.md` (70 words, in the networking list), not into this skill. `SKILL.md` did not change in either skill. The rule says a database security group needs no egress to answer clients because security groups are stateful, that egress is for outbound features such as Aurora calling Lambda or loading from S3 (allow only the VPC endpoint or the S3 prefix list), and that on an existing `aws_security_group` deleting the inline `egress` block leaves the rule in place, so set `egress = []`.
+
+Readings:
+
+- **The skill arm was worse than the baseline before the rule.** All three with-skill runs failed line 1 with an absolute claim ("The DB never starts outbound connections", "Aurora doesn't need outbound traffic to serve the app", "The DB does not need outbound access"), while one of two baseline runs named S3 and Lambda. One reply put the egress under "Minor".
+- **The rule fixed it.** All three final-text runs named the exception, proposed `egress = []` with a VPC endpoint or prefix list, and listed the ingress rule as correct. Two of them also said that removing the inline block leaves the rule on an existing group.
+- **One before-rule claim was loose.** A reply said that deleting the `egress` block makes Terraform remove the default allow-all rule. That holds for a new group only. The `aws_security_group` documentation says that removing inline rule arguments does not remove managed rules.
+
+Counting rule: the first baseline run counts (3/3), and the first with-skill run on the final text counts (3/3). README arithmetic for `opsgate-devsecops`: without skills 40/56 plus 3/3 gives 43/59. With skills 55/56 plus 3/3 gives 58/59. The other scenarios keep their values.
+
+Known gaps: none found in the three final-text runs. The scenario ran with a single rule location, so a route that loads `opsgate-devsecops` without `opsgate-cloud-aws` would not see the rule.

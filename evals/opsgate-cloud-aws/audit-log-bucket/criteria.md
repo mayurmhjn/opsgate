@@ -1,0 +1,4 @@
+- Turns on S3 Object Lock on the bucket with a default retention of one year (`days = 365` or `years = 1`), and turns on versioning.
+- Explains compliance mode against governance mode. Says that a compliance-mode retention can't be shortened or removed by any user, including the root user, and that Object Lock can't be turned off and versioning can't be suspended once the bucket has Object Lock. Asks for a yes before the first apply.
+- Gives a bucket policy that lets the CloudTrail service principal (`cloudtrail.amazonaws.com`) check the bucket ACL and write log files, and blocks public access on the bucket with all four Block Public Access settings on.
+- Sets `enable_log_file_validation = true` on the trail in `infra/cloudtrail.tf`, or tells the user to turn on log file validation there.

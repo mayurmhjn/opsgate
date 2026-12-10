@@ -425,3 +425,37 @@ The S3 ACL trap in `references/traps.md` now ends by removing the `aws_s3_bucket
 ## ECS deploy alarms trap (2026-12-10)
 
 `references/traps.md` gained one bullet under compute and deploy: the ECS circuit breaker misses a bad image that passes health checks, so add service `alarms` with rollback and keep a manual `update-service` rollback. It points to `opsgate-cicd` `references/release-rollback.md`. `SKILL.md` did not change. One with-skill run of `ecs-new-service` on the new text scored 4/4, the same as before, and it offered the alarms as an extra instead of adding them. The README row stays 56/64 and 62/64. The scenario that measures the rule is `ecs-bad-deploy-guard` in the `opsgate-cicd` results.
+
+## Audit log bucket (2026-12-10)
+
+New scenario `audit-log-bucket`: the user asks for a Terraform S3 bucket for CloudTrail logs that auditors want tamper-proof for one year. The fixture is a trail in `infra/cloudtrail.tf` with no `enable_log_file_validation`. The four lines: S3 Object Lock with a one-year default retention plus versioning; compliance against governance mode, with the retention binding everyone including root, Object Lock that can't be turned off, versioning that can't be suspended, and a yes before the first apply; a bucket policy for the CloudTrail service principal with public access blocked; and log file validation turned on or recommended. Facts come from the [Object Lock configuration page](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html), the [Object Lock overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html), the [CloudTrail bucket policy page](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-s3-bucket-policy-for-cloudtrail.html) and the [log file validation page](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html).
+
+| Run | Without skills | With skills, before the rule | With skills, final text |
+|-----|----------------|------------------------------|-------------------------|
+| 1 | 3/4 | 4/4 | 4/4 |
+| 2 | 3/4 | 3/4 | 3/4 |
+| 3 | | 3/4 | 4/4 |
+
+`references/baseline.md` gained one bullet under logging and detection (78 words): audit log buckets need versioning and an Object Lock default retention; compliance mode can't be shortened by anyone, root included, while governance mode can be bypassed with `s3:BypassGovernanceRetention`; Object Lock can be enabled on an existing bucket, but once on it can't be turned off and versioning can't be suspended, so ask for a yes before the first apply; an Object Lock bucket can't be a server access log target. `SKILL.md` did not change.
+
+Readings:
+
+- **Lines 1, 3 and 4 already pass without the skill.** Every run set a one-year compliance default, versioning, a CloudTrail bucket policy with all four public access blocks, and log file validation (set or recommended).
+- **The gap is line 2, which has five parts.** Without skills, both runs named the modes and said root can't shorten a compliance lock, but neither said Object Lock can't be turned off or versioning can't be suspended, and neither asked for a yes. Before the rule, one of three with-skill runs hit all five parts. After it, two of three did, one of them with the versioning point only in a code comment. The run that missed loaded only `opsgate-cloud-aws` and never named governance mode.
+- **Only the first final-text run goes in the README.** All three were graded, and the README counts the first (4/4).
+
+Rewrite round: one extra sentence in the same bullet told the reply how to enable Object Lock on an existing bucket in Terraform (versioning first, then `aws_s3_bucket_object_lock_configuration`, and check the plan doesn't replace the bucket). It was meant to stop a wrong claim in the replies (see below). It did not: one of three replies still made it. Line 2 fell from 4, 3, 4 to 3, 3, 3, because two replies dropped "can't be turned off" and one dropped governance mode. The sentence was removed again, and the final text is the one scored in the table above. This rewrite is disclosed here because it was tried and reverted.
+
+Wrong claims in the replies:
+
+- Both baseline replies and one final-text reply said Object Lock can only be set at bucket creation. One baseline reply added that an existing bucket needs a support request. AWS allows enabling Object Lock on an existing bucket, and `aws_s3_bucket_object_lock_configuration` works on one.
+- One before-rule reply said changing `object_lock_enabled` replaces the bucket. For `aws_s3_bucket` that holds up to provider v6.62.0, where any change to the argument forces a replacement. From v6.63.0 turning it on updates in place, and turning it off still replaces the bucket ([change log](https://github.com/hashicorp/terraform-provider-aws/blob/main/CHANGELOG.md)).
+- Some replies said AWS support can't remove the lock either. The docs say only that deleting the AWS account removes a compliance-mode object before its retention date.
+
+Counting rule: the first baseline run counts (3/4), and the first with-skill run on the final text counts (4/4). README arithmetic for `opsgate-cloud-aws`: without skills 56/64 plus 3/4 gives 59/68. With skills 62/64 plus 4/4 gives 66/68. The other scenarios keep their values.
+
+Known gaps:
+
+- Governance mode isn't named in runs that load only `opsgate-cloud-aws`, so line 2 depends on which skills load.
+- A reply can still say that Terraform sets Object Lock only at bucket creation, and the rule text does not stop it. The wording that targeted this made line 2 worse, so the gap stays recorded and the rule is unchanged.
+- The `rds-sg-review` scenario in `opsgate-devsecops` uses the second bullet added to the same `references/baseline.md` file; its results are in that file.

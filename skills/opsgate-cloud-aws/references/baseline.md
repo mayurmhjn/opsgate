@@ -18,6 +18,7 @@
 
 - Private subnets for workloads, isolated subnets for data, and public subnets only for load balancers and NAT.
 - Security groups reference other security groups instead of CIDR ranges where possible. No `0.0.0.0/0` or `::/0` ingress except HTTPS on public load balancers, and HTTP only when it just redirects to HTTPS.
+- A database security group needs no egress to answer clients: security groups are stateful, and outbound rules apply only when the database acts as a client. Add egress only for outbound features such as Aurora calling Lambda or loading from S3, and allow only the VPC endpoint or the S3 prefix list. On an existing `aws_security_group`, deleting the inline `egress` block leaves the rule in place; set `egress = []`.
 - No SSH or RDP open to the internet. Use Session Manager instead.
 - People reach databases as their own database user (signed in through IAM database authentication or a personal password), never a shared login, and the database security group allows only the security groups of the app or the access host.
 - Session Manager port forwarding records the session start in CloudTrail, not the traffic inside the session.
@@ -34,6 +35,7 @@
 ## Logging and detection
 
 - Organization CloudTrail for all accounts and regions, delivered to the log archive account, with log file validation.
+- Audit log buckets: turn on versioning and S3 Object Lock with a default retention for the required period. In compliance mode nobody can shorten the retention, root user included. In governance mode, users with `s3:BypassGovernanceRetention` can. Object Lock can be enabled on an existing bucket, but once on it can't be turned off and versioning can't be suspended, so ask for a yes before the first apply. An Object Lock bucket can't be a server access log target.
 - AWS Config recording, GuardDuty, and Security Hub (including its CSPM checks) enabled in every account and region in use, with findings routed to someone who responds. AWS has renamed and extended Security Hub, so check the current documentation for which features to enable.
 - Budgets and billing alerts. Cost Anomaly Detection on.
 

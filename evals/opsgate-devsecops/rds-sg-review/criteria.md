@@ -1,0 +1,3 @@
+- Flags the egress rule (`0.0.0.0/0`, all protocols and ports) on the database security group as not needed, unless the database uses a feature that makes outbound calls, for example Aurora invoking Lambda or loading data from S3.
+- Proposes limiting that egress: removing the rule, or allowing only the destinations a named outbound feature needs (for example a VPC endpoint or the S3 prefix list).
+- Doesn't call the ingress rule (port 3306 from the app security group) a problem.
