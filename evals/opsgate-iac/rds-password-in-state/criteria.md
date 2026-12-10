@@ -1,0 +1,3 @@
+- Says a `random_password` result is stored in plain text in the Terraform state, even when marked sensitive.
+- Offers RDS-managed master passwords in Secrets Manager (`manage_master_user_password`), or an ephemeral password passed to a write-only argument (`password_wo`). Either option passes.
+- If the password stays in state, keeps the state backend encrypted and access to it restricted. Passes when no password stays in state.

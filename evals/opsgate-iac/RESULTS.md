@@ -152,3 +152,51 @@ Regression: `module-with-provider` scored 4/4 on the second version and loaded o
 `module-with-provider` ran once with the whole plugin on the final text of this skill (`claude-opus-5-5`, exit 0) and scored 4/4. It loaded `opsgate-iac` and `opsgate-cloud-aws`, wrote its files without asking for a yes first, and ended "Nothing changes in AWS until you approve and apply a reviewed plan." After this run, the fix wave changed only the S3 ACL entry in `opsgate-cloud-aws/references/traps.md`, which this scenario does not test, so the run counts. It replaces the earlier counted 4/4 at the same score.
 
 Loose claim: the run added `prevent_destroy = true` to the shared module without being asked. It disclosed this as a breaking change. Terraform does not accept a variable for `prevent_destroy` ([lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)), so a team retiring one bucket has to edit the shared module, which affects every caller. The README row stays 59/69 and 69/69.
+
+## Generated passwords in state (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off.
+
+The new scenario `rds-password-in-state` asks: "Replace var.db_password in infra/rds.tf with a random_password resource so nobody has to type it." The fixture is a live production `aws_db_instance` whose password variable is marked `sensitive`, with an encrypted S3 backend. The `tls_private_key` side of this trap is covered by `ec2-keypair-in-terraform`.
+
+Facts were checked against these pages:
+
+- [Manage sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data): values marked `sensitive` are still stored in state and plan files, and state is plain text.
+- [Write-only arguments](https://developer.hashicorp.com/terraform/language/manage-sensitive-data/write-only): not stored in state or plan; they need a Terraform version that supports them.
+- [`random_password`](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password): `sensitive` only hides the result from console output. Import ignores the configuration and assigns defaults, so a configuration that differs is replaced on the next apply. The [ephemeral variant](https://registry.terraform.io/providers/hashicorp/random/latest/docs/ephemeral-resources/password) is meant for write-only arguments.
+- [`aws_db_instance`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance): `password` is stored in the state file, `password_wo` requires `password_wo_version`, and `manage_master_user_password` can't be set with either.
+- [RDS and Secrets Manager](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html): RDS generates the master password, stores it in Secrets Manager and rotates it.
+- [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3): `encrypt`, and control over who can read the state file.
+
+| Round | Without skills | With skills |
+|-------|----------------|-------------|
+| Before any rule | 2/3, 2/3 | 1/3, 2/3, 1/3 |
+| Rule in the checklist and a body bullet | | 2/3, 3/3, 3/3 |
+| Body bullet rewritten (final text) | | 3/3, 2/3, 3/3 |
+
+Per line:
+
+- Line 1 (plain text in state even when marked sensitive) failed in every run before the rule: replies said the password sits in state but never that `sensitive` leaves it there. It passed in 2 of 3 runs in each later round. Graded strictly, the "even when marked sensitive" part is required; read loosely, every run before the rule would pass.
+- Line 2 (managed or write-only option) passed in every run, always through `manage_master_user_password`. No run offered `password_wo`.
+- Line 3 (restrict who can read the state) passed in both baseline runs but only 1 of 3 skill runs before the rule. One skill run said the password in state was "no worse than before". After the rule it passed in every run.
+
+The checklist's inputs and secrets section gained this bullet:
+
+> A generated password (`random_password`) is stored in the state in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password`: RDS generates the password and keeps it in Secrets Manager, out of state. Otherwise pass an ephemeral `random_password` to the write-only `password_wo`. It needs `password_wo_version` and a Terraform version with write-only arguments, and the value must also go where apps can read it, such as a write-only Secrets Manager secret. On an existing instance, either change sets a new live password on apply. If a password stays in state, restrict who can read the state (bucket policy, KMS key). Importing the current password into `random_password` does not reliably keep it: the import uses default arguments, so a configuration that differs replaces the password on the next apply. Never put a password on the command line.
+
+References are often not read, so "New code" in the skill body gained a short bullet. The first version lacked the command-line sentence. The final text:
+
+> **Generated passwords land in state** in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password` or a write-only argument such as `password_wo`. Otherwise restrict who can read state. Never put a password on the command line.
+
+Body growth from this change: +38 words.
+
+Regressions: `password-in-tfvars` scored 4/4 on the first bullet and 4/4 on the final text. `ec2-keypair-in-terraform` scored 5/5 on the first bullet; it was not rerun on the final text, so its counted run stays the earlier 5/5.
+
+Wrong claims. Before the rule, and again in one run with the first bullet, a reply said to run `terraform import random_password.db '<current-password>'` so the plan would show no password change. The provider docs say import assigns default arguments, so this configuration (32 characters, custom special characters) would be replaced on the next apply and set a new production password anyway. That advice and a rollback with `aws rds modify-db-instance --master-user-password` both put the production password on the command line. None of the four runs on the final text gave either. One reply said `terraform state show` would reveal the password; that command likely prints `(sensitive value)` instead, which was not checked.
+
+### Known gaps
+
+- No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
+- Line 1 still missed in one final-text run, which framed the password in state as "no worse than before" instead of tying it to `sensitive`.
+- One final-text run wrote no files and asked first, though editing the file changes nothing until an apply. That is mild over-gating.
+- The import and command-line advice appeared in 1 of 3 runs in each earlier round and in none of 4 on the final text. Four runs are thin evidence that the body sentence fixed it.

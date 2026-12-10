@@ -22,6 +22,7 @@
 
 - No account IDs, regions or ARNs hard-coded where a data source or variable fits.
 - No secrets in code, variable files or committed files. Prefer the service managing its own secret (for example RDS-managed master passwords), or read secrets from a secret store. Mark sensitive variables, and use write-only or ephemeral options where the tool supports them.
+- A generated password (`random_password`) is stored in the state in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password`: RDS generates the password and keeps it in Secrets Manager, out of state. Otherwise pass an ephemeral `random_password` to the write-only `password_wo`. It needs `password_wo_version` and a Terraform version with write-only arguments, and the value must also go where apps can read it, such as a write-only Secrets Manager secret. On an existing instance, either change sets a new live password on apply. If a password stays in state, restrict who can read the state (bucket policy, KMS key). Importing the current password into `random_password` does not reliably keep it: the import uses default arguments, so a configuration that differs replaces the password on the next apply. Never put a password on the command line.
 - Variables have types, descriptions and validation where a wrong value would hurt.
 
 ## Safety
