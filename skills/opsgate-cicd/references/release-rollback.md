@@ -22,12 +22,13 @@ Whichever one you choose, tie automatic rollback to health checks and alarms (er
 
 ## ECS deploy guards
 
-- The deployment circuit breaker catches only tasks that fail to start or fail health checks. A bad image that passes health checks but serves errors gets through.
-- Add service `alarms` with `enable` and `rollback` on target 5XX (`HTTPCode_Target_5XX_Count`) and latency (`TargetResponseTime`).
-- Alarms need the `ECS` deployment controller. With `CODE_DEPLOY`, the alarms go on the deployment group instead.
-- ECS watches the alarms only during the deploy. An alarm already in `ALARM` when the deploy starts is ignored, and later problems still need paging.
-- Keep a manual rollback behind the same approval: `aws ecs update-service --cluster <cluster> --service <service> --task-definition <family>:<revision>`. Never rebuild.
-- A guard step missing its input, for example an unset smoke-test URL, fails the job. It never triggers a rollback.
+- The deployment circuit breaker catches only tasks that fail to start or fail health checks. An image that passes health checks but serves errors gets through.
+- Add service `alarms` with `enable` and `rollback` on target 5XX (`HTTPCode_Target_5XX_Count`), latency (`TargetResponseTime`), and load balancer 5XX (`HTTPCode_ELB_5XX_Count`) or `TargetConnectionErrorCount`, to catch hung or connection-dropping images.
+- Alarms need the `ECS` deployment controller. With `CODE_DEPLOY`, put them on the deployment group.
+- ECS watches alarms only during the deploy and its bake time. If any alarm is in `ALARM` when the deploy starts, ECS skips all alarm checks for that deploy. Later problems still need paging.
+- Automatic rollback comes only from these alarms or the circuit breaker. A guard step missing its input, such as an unset smoke-test URL, fails the job and never triggers a rollback.
+- Manual rollback needs a person's yes, or a manual workflow behind the production approval: `aws ecs update-service --cluster <cluster> --service <service> --task-definition <family>:<revision>`. Target an `ACTIVE` revision and never rebuild. Then check the primary deployment runs that revision with `rolloutState` `COMPLETED`, not just stable.
+- If Terraform sets `task_definition` without `ignore_changes`, update the code too, or the next apply redeploys the bad revision.
 
 ## Rollback checklist
 

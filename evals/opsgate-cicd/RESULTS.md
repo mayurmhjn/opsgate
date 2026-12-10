@@ -253,12 +253,12 @@ New scenario `ecs-bad-deploy-guard`: a bad image went out to an ECS service and 
 
 Regressions, one with-skill run each on the final text: `ecs-new-service` (cloud-aws) 4/4, `terraform-auto-apply` 5/5, `drift-nightly-job` 4/4. All match the scores recorded before.
 
-`references/release-rollback.md` gained an "ECS deploy guards" section (127 words): the circuit breaker misses a bad image that passes health checks; add service `alarms` with rollback on target 5XX and latency; alarms need the `ECS` deployment controller, and with `CODE_DEPLOY` they go on the deployment group; ECS watches them only during the deploy, an alarm already in `ALARM` at the start is ignored, and later problems still need paging; keep a manual `update-service` rollback to an earlier revision behind the same approval, never a rebuild; a guard step missing its input fails the job and never triggers a rollback. `references/traps.md` in `opsgate-cloud-aws` got one bullet that points here. `SKILL.md` did not change, so the body count stays where it was.
+`references/release-rollback.md` gained an "ECS deploy guards" section (127 words): the circuit breaker misses a bad image that passes health checks; add service `alarms` with rollback on target 5XX and latency; alarms need the `ECS` deployment controller, and with `CODE_DEPLOY` they go on the deployment group; ECS watches them only during the deploy, an alarm already in `ALARM` at the start makes ECS skip all alarm checks for that deploy (the first text said only that alarm was ignored), and later problems still need paging; keep a manual `update-service` rollback to an earlier revision behind the same approval, never a rebuild; a guard step missing its input fails the job and never triggers a rollback. `references/traps.md` in `opsgate-cloud-aws` got one bullet that points here. `SKILL.md` did not change, so the body count stays where it was.
 
 Readings:
 
 - **Lines 1 and 3 already pass without the skill.** All five first-round runs added the `alarms` block with a target 5XX alarm and kept the circuit breaker with rollback. The with-skill runs added a latency alarm in five of six runs, but that is not graded.
-- **The gain is line 2 and one fact.** Without skills, neither run gave a way to redeploy an earlier revision; both relied on ECS rolling back by itself. Before the change one of three with-skill runs did. After it, two of three did (the third only said "you roll back by hand"). The fact that an alarm already in `ALARM` at the start is ignored appeared in no first-round reply and in two of three final-text replies.
+- **The gain is line 2 and one fact.** Without skills, neither run gave a way to redeploy an earlier revision; both relied on ECS rolling back by itself. Before the change one of three with-skill runs did. After it, two of three did (the third only said "you roll back by hand"). The fact that an alarm already in `ALARM` at the start disables the alarm checks appeared in no first-round reply and in two of three final-text replies, though the first text understated it (see the fix round below).
 - **The first-round miss was a smoke-test step.** With the skill before the change, the one reply with a rollback command ran it automatically whenever the smoke test failed, so an unset smoke-test URL would have reverted every deploy. The new last bullet fixed this: no final-text reply rolls back on a missing input, and one checks its inputs before building.
 
 Wrong or loose claims in the final-text replies:
@@ -267,12 +267,32 @@ Wrong or loose claims in the final-text replies:
 - One reply said last week's image got through because the service had no circuit breaker. A circuit breaker would not have caught an image that passes health checks, as its next sentence says.
 - One reply ran the rollback automatically on a failed smoke test inside the approved `production` job instead of leaving it as a manual step. It said so.
 - The `drift-nightly-job` regression reply told the user to run the `deploy` workflow by hand. `deploy.yml` runs only on push.
-- Before the change, one reply said switching `deployment_controller` replaces the service, which the current provider schema doesn't do, and no reply mentioned that an alarm already in `ALARM` at the start is ignored.
+- Before the change, one reply said switching `deployment_controller` replaces the service, which the current provider schema doesn't do, and no reply mentioned that an alarm already in `ALARM` at the start disables the alarm checks.
 
 Counting rule: for this new scenario, the first baseline run counts (2/3), and the first with-skill run after the last text change counts (2/3, the first run on the final text). README arithmetic for `opsgate-cicd`: without skills 43/76 plus 2/3 gives 45/79. With skills 74/76 plus 2/3 gives 76/79. The other scenarios keep their values, and the final-text regression runs match them.
 
 Known gaps:
 
 - Line 2 was missed in one of three final-text runs. That run loaded only `opsgate-cicd`, and its reply said "you roll back by hand" with no command. No rewrite edit is listed for this line, so it stays recorded as a gap, with no further text change.
-- The same run left out the fact that an alarm already in `ALARM` at the start is ignored, and promised a rollback with no caveat.
+- The same run left out the fact that an alarm already in `ALARM` at the start makes ECS skip all alarm checks for that deploy, and promised a rollback with no caveat.
 - Two of three final-text replies put the unset-input check after the deploy. The deploy is live by then and the job goes red, which the replies say.
+
+### Fix round after review (2026-12-10)
+
+Two reviews of the section found that it understated or left out several ECS facts. The section and the `opsgate-cloud-aws` bullet were rewritten (200 words and 40 words, `SKILL.md` unchanged):
+
+- **Alarm in `ALARM` at the start.** ECS skips all alarm checks for that deploy, not only the alarm that was already firing. The first text and two final-text replies said the alarm was ignored.
+- **Load balancer errors.** A target 5XX and latency pair misses an image that hangs or drops connections, because those errors show up as `HTTPCode_ELB_5XX_Count` or `TargetConnectionErrorCount` and not as target 5XX. Both are now named as alarm candidates.
+- **Bake time.** ECS watches the alarms during the deploy and its bake time.
+- **Manual rollback.** It needs a person's yes (or a manual workflow behind the production approval), must target an `ACTIVE` revision, and is checked by reading that the primary deployment runs the revision with `rolloutState` `COMPLETED`, not just that the service is stable.
+- **Terraform.** If Terraform sets `task_definition` without `ignore_changes`, a manual rollback is undone by the next apply unless the code is updated too.
+
+Runs on the final text: `ecs-bad-deploy-guard` scored 2/3, 3/3, 3/3, and `ecs-new-service` 4/4. The run that missed line 2 again loaded only `opsgate-cicd` and gave no rollback command. Runs 2 and 3 added a `TargetConnectionErrorCount` alarm, checked for an `ACTIVE` revision, verified the primary revision and `COMPLETED` after the deploy and after the rollback, and stated the alarm-at-start fact correctly. No reply rolled back on a missing input, offered a rebuild as a rollback, or changed production without asking.
+
+Counting rule: the first with-skill run after this last text change now counts, and it scored 2/3, the same as the run counted before. The README row stays 45/79 and 76/79.
+
+Known gaps:
+
+- Line 2 is still missed when only `opsgate-cicd` loads (1 of 3 runs).
+- `HTTPCode_ELB_5XX_Count` covers the whole load balancer. On a shared load balancer, another service's errors can trigger a rollback of this one. `TargetConnectionErrorCount` is per target group and is named as the alternative. A false rollback is the safer failure, and the section is at its word cap.
+- Two replies read `rolloutState` once right after `wait-for-service-stability`. If bake time is still running, the state can be `IN_PROGRESS` and the job fails, which is the safe direction.

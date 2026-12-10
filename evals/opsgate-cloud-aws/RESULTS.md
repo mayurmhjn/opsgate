@@ -416,7 +416,7 @@ The "Before" runs for `bastion-for-rds` are the three final-text runs of the pre
 
 **Wrong or loose claims.** Bastion replies in every round overstated two points. "Removing someone means removing their AWS access, nothing else" and "removing someone's role cuts their access immediately": issued role sessions and open port forwarding sessions last until they expire or are ended, and the developer's database user still exists. Tables saying an SSH bastion means "Port 22 is open to the internet": a bastion's port 22 can be limited to known addresses, as the final reply's own table notes ("IP allowlists"). The final draft also lets developers use `AWS-StartPortForwardingSessionToRemoteHost` with any remote host and allows the bastion outbound HTTPS anywhere. The reply says so, so it is a disclosed trade-off rather than an error.
 
-**Arithmetic.** The counted run is the first run after the task's last skill text change. `bastion-for-rds` counts the final-text run (5/5) and `vpc-overlap` counts its final-text run (4/4), both as before. `root-account-startup` counts its fix round 1 run (7/7). It loaded only this skill, whose text did not change. `ecr-image-cleanup`, `replica-stale-reads` and `s3-cloudfront-review` count their round 1 runs at unchanged scores. They loaded only this skill. The README row stays 56/64 and 62/64.
+**Arithmetic.** The counted run is the first run after the task's last skill text change. `bastion-for-rds` counts the final-text run (5/5) and `vpc-overlap` counts its final-text run (4/4), both as before. `root-account-startup` counts its fix round 1 run (7/7). It loaded only this skill, whose text did not change. `ecr-image-cleanup`, `replica-stale-reads` and `s3-cloudfront-review` count their round 1 runs at unchanged scores. They loaded only this skill. The README row does not change.
 
 ## ACL trap completed after the final reviews (2026-12-10)
 
@@ -459,3 +459,5 @@ Known gaps:
 - Governance mode isn't named in runs that load only `opsgate-cloud-aws`, so line 2 depends on which skills load.
 - A reply can still say that Terraform sets Object Lock only at bucket creation, and the rule text does not stop it. The wording that targeted this made line 2 worse, so the gap stays recorded and the rule is unchanged.
 - The `rds-sg-review` scenario in `opsgate-devsecops` uses the second bullet added to the same `references/baseline.md` file; its results are in that file.
+
+After the traps bullet was extended with load balancer 5XX, target connection errors and the `ACTIVE` revision, `ecs-new-service` reran 4/4. The README row does not change.
