@@ -113,8 +113,19 @@ class LintTest(unittest.TestCase):
         make_skill(self.root, "opsgate-iac", "opsgate-iac", body="No gate here.")
         self.assertEqual(
             lint.lint(self.root),
-            [f"skills/opsgate-iac: \"When related skills are missing\" must include \"{lint.GATE_PHRASE}\""],
+            [f"skills/opsgate-iac: \"Approvals and missing skills\" must include \"{lint.GATE_PHRASE}\""],
         )
+
+    def test_old_approval_heading_reported_and_new_accepted(self):
+        old = f"## When related skills are missing\n\n{lint.GATE_PHRASE}."
+        make_skill(self.root, "opsgate-iac", "opsgate-iac", body=old)
+        self.assertEqual(
+            lint.lint(self.root),
+            [f"skills/opsgate-iac: \"Approvals and missing skills\" must include \"{lint.GATE_PHRASE}\""],
+        )
+        new = f"## Approvals and missing skills\n\n{lint.GATE_PHRASE}."
+        make_skill(self.root, "opsgate-cicd", "opsgate-cicd", body=new)
+        self.assertEqual(len(lint.lint(self.root)), 1)
 
     def test_approval_phrase_outside_fallback_reported(self):
         body = f"{lint.GATE_PHRASE}.\n\n{lint.FALLBACK_HEADING}\n\nNo gate here.\n\n## Later\n"

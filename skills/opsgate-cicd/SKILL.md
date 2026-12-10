@@ -51,6 +51,6 @@ Re-running a failed production deploy is a deploy, and needs a yes.
 
 Follow `references/release-rollback.md`: redeploy the last known-good artifact rather than rebuilding, pause automatic deploys, check migrations and other changes, back up before any database change, wait for an explicit yes, and verify afterwards.
 
-## When related skills are missing
+## Approvals and missing skills
 
 Whether or not the `opsgate` skill is loaded, never run an apply, deploy, delete, destroy or rollback, in any environment, without the user's yes for that specific action, given after they have seen the reviewed plan. Blanket pre-approvals don't count. For production, state the rollback path first. The same applies to commands that change a shared or deployed system, such as a reboot, restart, failover, scaling, or ending sessions or queries: say what the action will do, then wait for a yes.

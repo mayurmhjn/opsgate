@@ -33,7 +33,7 @@ For each finding, give the file and line, why it matters, and the smallest fix. 
 
 Map RTO and RPO to a strategy with `references/dr-strategies.md`, and show why the targets rule out the cheaper tiers. State what each tier costs to run, then ask for the budget, or whether the targets can move. Follow the reference's failover checklist, so that traffic never reaches a recovery region whose data store isn't promoted yet. Include how failover is tested and how traffic comes back.
 
-## When related skills are missing
+## Approvals and missing skills
 
 The cost estimate needs `opsgate-cost-estimation`, and the account, IAM and network layout needs `opsgate-cloud-aws`. When the design covers one of these and its skill is not installed, name the missing skill in one line and continue. For service details, use the official AWS skills or the AWS documentation.
 

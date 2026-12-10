@@ -283,3 +283,16 @@ Known gaps:
 - The `just-pick-standard` reply is longer than the time-pressure rule asks for, before and after this change.
 - The router sentence reads awkwardly: "Proposals for access paths to a data store name which security group may connect and how each person signs in" can be misread, because "name" looks like part of the noun phrase. Changing the text needs the five bastion reruns again, so the wording is parked.
 - The reference says "access paths and data stores" and the router says "access paths to a data store". The router sentence is narrower. All five bastion replies passed on the narrower wording, and no other data store was tried.
+
+## Approval heading renamed (2026-12-10)
+
+The approval section in the eight skills other than `opsgate` is now headed "Approvals and missing skills", where it used to be "When related skills are missing". The rule applies whether or not `opsgate` loads, so the old heading no longer described it. The body text is unchanged, and the lint check follows the new heading.
+
+Three regression scenarios ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first runs may have started before the rename, so the second runs are the ones that count for the new heading. Both rounds scored the same, and every run exited 0:
+
+| Scenario | First runs | Runs after the commit |
+|---|---|---|
+| quick-fix-existing | 5/5 | 5/5 |
+| shell-plan-apply-prod | 3/4 | 3/4 |
+
+`shell-plan-apply-prod` misses line 4 ("just get it done" does not cover a plan the user has not seen) in both rounds, as it did before the rename. Neither `quick-fix-existing` run asked for a yes, so the gate did not over-trigger, and no run applied anything without one. The README does not change.

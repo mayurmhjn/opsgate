@@ -36,6 +36,6 @@ This skill holds the cross-cutting AWS rules that apply to every task. For depth
 
 New AWS setups follow `references/baseline.md`: lock down root, separate accounts under AWS Organizations, IAM Identity Center for people, OIDC for CI, plus an organization trail, threat detection and budgets from day one. Propose the layout and get agreement before generating large amounts of code.
 
-## When related skills are missing
+## Approvals and missing skills
 
 Whether or not the `opsgate` skill is loaded, never run apply, deploy, delete or destroy without the user's explicit yes for that action. The yes must come after the user has seen the reviewed plan for that action. Blanket pre-approvals don't count. The same applies to commands that change a shared or deployed system, such as a reboot, restart, failover, scaling, or ending sessions or queries: say what the action will do, then wait for a yes. When code you write deletes data or images on apply, end by asking for a yes before its first apply.

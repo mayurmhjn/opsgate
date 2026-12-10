@@ -12,7 +12,7 @@ from skills_ref import read_properties, validate
 ROUTER = "opsgate"
 PREFIX = ROUTER + "-"
 # Each skill must keep the approval gate when installed without the router.
-FALLBACK_HEADING = "## When related skills are missing"
+FALLBACK_HEADING = "## Approvals and missing skills"
 GATE_PHRASE = "Blanket pre-approvals don't count"
 
 

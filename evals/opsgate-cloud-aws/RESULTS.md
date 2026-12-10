@@ -293,3 +293,9 @@ Known gaps:
 ## Log retention routing (2026-12-10)
 
 One of the three with-skill runs of the new `opsgate-observability/log-retention` scenario loaded `opsgate-cloud-aws` without `opsgate-observability`. The other two loaded both. The description was not changed, and nothing in this skill's scenarios was rerun. The scenario is recorded in the observability results. The README does not change.
+
+## Approval heading renamed (2026-12-10)
+
+The approval section in the eight skills other than `opsgate` is now headed "Approvals and missing skills", where it used to be "When related skills are missing". The body text is unchanged, and the lint check follows the new heading.
+
+`ecr-image-cleanup` ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first run may have started before the rename, so the second run is the one that counts for the new heading. Both runs scored 4/4 and exited 0, and the reply made no change without a yes. The README does not change.

@@ -51,6 +51,6 @@ Follow `references/supply-chain.md`: produce an SBOM for the released image dige
 
 For a new component or exposed endpoint, run the short threat model, compliance mapping and policy-as-code checks in `references/design-review.md`. For policy as code or organization guardrails, follow its policy-as-code section: name each policy's owner and exception process, and say that service control policies don't apply to the management account.
 
-## When related skills are missing
+## Approvals and missing skills
 
 Whether or not the `opsgate` skill is loaded, never apply, deploy, delete or destroy without the user's yes for that specific action, given after they have seen the reviewed plan. Blanket pre-approvals don't count. For production, state the rollback path first. The same applies to commands that change a shared or deployed system, such as a reboot, restart, failover, scaling, or ending sessions or queries: say what the action will do, then wait for a yes.
