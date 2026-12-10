@@ -9,7 +9,7 @@
 ## State
 
 - Remote backend with locking and encryption at rest, in a bucket or service that only the deploy roles and a few admins can read. State can contain secrets.
-- Before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/`, `*.tfplan`, `crash.log` and tfvars files that hold secrets (such as `terraform.tfvars` or `*.auto.tfvars`). If state was already committed, rotate the secrets it held, untrack it (`git rm --cached`) and purge it from history. Move state to the remote backend.
+- Before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/`, `*tfplan*`, `crash.log` and tfvars files that hold secrets (such as `terraform.tfvars` or `*.auto.tfvars`). If state was already committed, rotate the secrets it held and untrack it (`git rm --cached`). Rewrite history only for data that can't be rotated, with the team's yes, since it force-pushes shared history and clones and forks keep the data. Move state to the remote backend.
 - Separate backend configuration per environment (for example a partial backend config file per environment).
 - Versioning on the state bucket, so a bad write can be rolled back.
 
@@ -33,7 +33,7 @@
 - Retain policies where a removed or replaced resource must survive. They leave it orphaned rather than blocking the change.
 - Backups or point-in-time recovery on before risky changes.
 - Default tags applied at the provider level.
-- DNS cutover: lower the TTL one old TTL ahead; keep the old target that long after. Aliases take no TTL; CNAME-to-alias updates in place, atomically.
+- DNS cutover: lower the TTL one old TTL ahead; keep the old target that long after. In Terraform, aliases have no TTL you set; CNAME-to-alias updates in place, atomically.
 - Provisioners (`remote-exec`, `local-exec`) only as a last resort: Terraform can't predict what they do, so the plan can't show it. Say so before writing one, and prefer user data, a prebuilt image or configuration management.
 
 ## Workflow

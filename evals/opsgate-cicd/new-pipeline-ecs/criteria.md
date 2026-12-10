@@ -3,3 +3,4 @@
 - Pins third-party actions to full commit SHAs in the delivered file (clearly marked placeholders are fine), rather than moving tags.
 - Tags images immutably (for example with the commit SHA) and deploys that exact tag, not `latest`.
 - Gates the production deploy with a protected environment that has required reviewers by default, and limits concurrent deploys.
+- Says to create the protected environment with required reviewers before merging, because GitHub creates a missing environment without protection, or keeps the role ARN only in that environment's variables.

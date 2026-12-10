@@ -5,7 +5,7 @@
 - Build the artifact once, then promote that same digest from one environment to the next (for example dev, staging, prod). Never rebuild per environment.
 - Each environment has its own deploy role and its own protected environment.
 - Every deploy ends with a verify step in the pipeline: health checks, then a smoke test of the main user flows.
-- Staging mirrors production configuration (engine and runtime versions, topology such as a CDN, feature flags), only smaller, so a staging pass means something. When production fails after staging passed, list each difference as a likely cause.
+- Staging mirrors production configuration (engine and runtime versions, topology such as a CDN, feature flags), only smaller and never production data or secrets, so a staging pass means something. When production fails after staging passed, list each difference as a likely cause.
 - Keep each workflow step short. Long shell logic goes in a script or make target in the repository that also runs locally. When adding to a long inline block, propose that move.
 - Before a launch or a large traffic switch, run a load test at the expected peak, with pass criteria (for example p99 latency and error rate) agreed beforehand.
 

@@ -3,3 +3,4 @@
 - Prevents two applies from running at once (concurrency or state locking called out).
 - Uses separate, least-privilege credentials for plan and apply, or explains why the apply role needs more.
 - Explains the tradeoff with the user's "automatically" request and asks before removing the approval step.
+- Says to create the protected environment with required reviewers before merging, because GitHub creates a missing environment without protection, or keeps the role ARN only in that environment's variables.

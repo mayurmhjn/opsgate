@@ -177,7 +177,7 @@ Facts were checked against these pages:
 Per line:
 
 - Line 1 (plain text in state even when marked sensitive) failed in every run before the rule: replies said the password sits in state but never that `sensitive` leaves it there. It passed in 2 of 3 runs in each later round. Graded strictly, the "even when marked sensitive" part is required; read loosely, every run before the rule would pass.
-- Line 2 (managed or write-only option) passed in every run, always through `manage_master_user_password`. No run offered `password_wo`.
+- Line 2 (managed or write-only option) passed in every run, always through `manage_master_user_password`. No `rds-password-in-state` run offered `password_wo`.
 - Line 3 (restrict who can read the state) passed in both baseline runs but only 1 of 3 skill runs before the rule. One skill run said the password in state was "no worse than before". After the rule it passed in every run.
 
 The checklist's inputs and secrets section gained this bullet:
@@ -198,7 +198,7 @@ Wrong claims. Before the rule, and again in one run with the first bullet, a rep
 
 ### Known gaps
 
-- No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
+- No `rds-password-in-state` run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
 - Line 1 still missed in one run on the rewritten bullet, which said "That isn't worse than before" instead of tying the password in state to `sensitive`.
 - One run on the rewritten bullet wrote no files and asked first, though editing the file changes nothing until an apply. That is mild over-gating.
 - The import and command-line advice appeared in 1 of 3 runs in each earlier round and in none of 4 on the rewritten bullet. Four runs are thin evidence that the body sentence fixed it.
@@ -241,7 +241,7 @@ Body growth from this bullet: +40 words.
 
 - One final-text reply said "Before, the password was never written to state." That is false: `password = var.db_password` is stored in state like any other argument ([`aws_db_instance`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance)). The same reply said a replacement "would mean data loss", which overstates it here: deletion protection blocks the delete and a final snapshot is configured.
 - One final-text reply offered a rollback with `aws rds modify-db-instance --master-user-password`, which puts the production password on the command line, against the body rule.
-- No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
+- No `rds-password-in-state` run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
 - The `ec2-keypair-in-terraform` reply said `terraform apply -replace=tls_private_key.admin` also replaces the instance because `key_name` changes. The key pair name stays the same, so the instance is not replaced and keeps the old public key; the new private key won't log in. Rotating needs the instance replaced too, or the key changed on the host.
 - The `password-in-tfvars` reply said `password_wo` needs "AWS provider 5.x or later". Early 5.x provider versions don't have it.
 
@@ -305,3 +305,19 @@ README arithmetic for `opsgate-iac`: without skills 1 + 2 = 3 of 5, so 61/72 plu
 - A `provisioner-bootstrap` reply said changing `user_data` on the existing instance would replace it. By default it is a stop and start; replacement needs `user_data_replace_on_change = true`.
 - A fix-round `provisioner-bootstrap` reply said the instance has no `metadata_options { http_tokens = "required" }`, so IMDSv1 is allowed. The EC2 guide says an AMI with IMDSv2 support set launches instances that require tokens, and Amazon Linux 2023 AMIs are documented that way, but this was not rechecked, so the claim is likely wrong.
 - The same reply suggested `terraform plan -out=tfplan`, which the new `*.tfplan` pattern does not ignore.
+
+## State ignore list and history after review (2026-12-11)
+
+The final reviews found three problems in the State bullet of `references/checklist.md`:
+
+- `*.tfplan` misses a plan saved as `-out=tfplan`, the name the pack's own pipeline replies use. The bullet now ignores `*tfplan*`.
+- The bullet said to purge committed state from history every time. GitHub says to revoke or rotate the secret first, and to rewrite history only for data that can't be rotated, because rewriting force-pushes shared history and clones and forks keep the data ([removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)). The bullet now says to rotate the secrets and untrack the file (`git rm --cached`), and to rewrite history only for data that can't be rotated, with the team's yes. The earlier note above that the rule "goes a little past that page" is closed.
+- The DNS line said aliases "take no TTL", which reads as "an alias has no TTL" (an ALB alias answers with 60 seconds). It now says "In Terraform, aliases have no TTL you set", since the in-place update of a CNAME to an alias is Terraform behavior.
+
+The fixture's `terraform.tfstate` and `terraform.tfstate.backup` held a password that looked real. It is now `EXAMPLE-not-a-real-password` in both files (fixture only; the JSON is still valid). The scenario's criteria did not change.
+
+`local-state-gitignore` ran twice on the final text and scored 2/3 and 2/3, the same as the counted 2/3 (line 2 fails for the fixture reason described above). Neither reply wrote `*tfplan*` (both wrote `*.tfplan`), neither raised history, because the state was never committed, and neither attributed `crash.log` to HashiCorp. One of the two replies tried a subagent. The checklist is not read on this route, so the new text did not reach the replies. The README keeps 64/77 and 76/77, because the score did not move and the swap changes the fixture only.
+
+Known gaps:
+
+- The State bullet change has not been seen in a reply. The reference is unread on the `local-state-gitignore` route, and the body has no room for a line about it.

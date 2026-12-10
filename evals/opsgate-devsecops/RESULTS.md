@@ -325,7 +325,7 @@ No rule was written, so `references/design-review.md` did not change. The with-s
 
 Loose points in the baseline reply:
 
-- It named API Gateway API keys with a usage plan as the fallback if partners can't use IAM. AWS says API keys are not an authentication method on their own.
+- It named API Gateway API keys with a usage plan as the fallback if partners can't use IAM. AWS says not to use API keys for authentication or authorization ([usage plans and API keys](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-api-usage-plans.html)).
 - Its `aws_lambda_permission` grants `lambda:InvokeFunction` with no `lambda:InvokedViaFunctionUrl` condition. Without it, the principal can invoke the function through other invocation methods too.
 
 Counted runs: the first baseline run and the first with-skill run (the text of this skill did not change). README arithmetic for `opsgate-devsecops`: without skills 43/59 plus 2/2 gives 45/61. With skills 58/59 plus 2/2 gives 60/61.

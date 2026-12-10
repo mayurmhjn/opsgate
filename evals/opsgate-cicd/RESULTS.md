@@ -185,7 +185,7 @@ Facts checked:
 | No stored keys | 2/2 | 3/3 | 3/3 |
 | **Total** | **2/8** | **10/12** | **11/12** |
 
-Without the skill, both runs applied drift every night with the apply role and reported only in the job summary. With the skill before the change, every run kept prod behind an approval and used a plan role, but two of three put the plan in the job summary and only offered an issue or an alert. `references/iac-pipelines.md` gained a "Scheduled drift checks" section: plan and report, never apply, and why; `-detailed-exitcode` with an issue or an alert to a person on exit code 2, since a job summary or a failed run reaches nobody; exit code 2 also covers merged code never applied; the plan role through OIDC, not the apply role or the production environment; lock write access or `-lock=false`; and a concurrency group of its own. `SKILL.md` gained one sentence (13 words) pointing there. After the change, all three runs opened or updated an issue on exit code 2 and captured the exit code before `set -e` could stop the step. One run built the right job but never said why it didn't apply, so it failed the first line.
+Without the skill, both runs applied drift every night with the apply role and reported only in the job summary. With the skill before the change, every run kept prod behind an approval and used a plan role, but two of three put the plan in the job summary and only offered an issue or an alert. `references/iac-pipelines.md` gained a "Scheduled drift checks" section: plan and report, never apply, and why; `-detailed-exitcode` with an issue or an alert to a person on exit code 2, since a job summary or a failed run reaches nobody; exit code 2 also covers merged code never applied; the plan role through OIDC, not the apply role or the production environment; lock write access or `-lock=false`; and a concurrency group of its own. `SKILL.md` gained one sentence (13 words) pointing there. After the change, all three runs opened or updated an issue on exit code 2 and captured the exit code before `set -e` could stop the step. One run built the right job but never said why it didn't apply, so it failed the first line. The claim above that a failed run reaches nobody is superseded: GitHub notifies whoever last edited the cron line (see "Drift check fixes and the gated pipeline" below).
 
 Wrong claims in the with-skill replies after the change:
 
@@ -215,7 +215,7 @@ Two independent reviews of the drift check change found no critical issues. They
 - "A scheduled job ... never applies" covered every scheduled job, including a non-production scale-down. It now says a scheduled drift check never applies to production.
 - It didn't give the real reason to keep the job out of the `production` environment. Replies made one up ("a scheduled run can't pause for reviewers"). The section now says that a scheduled job there either waits every night for an approval nobody attends or, without required reviewers, gets the apply role with no gate.
 
-The section was rewritten as a short list with these points. A review of `terraform-auto-apply` found that the 1/5 replies held back the gated workflow, which removes nothing, while asking questions. `SKILL.md` now adds to the "automatically" rule: "Write the gated version meanwhile, with unknowns such as role ARNs as variables and the GitHub plan check marked." That is 19 words, and the skill body has grown 32 words since the start of this release's work. The `drift-nightly-job` fixture now requires Terraform 1.11 or later, where S3 native state locking became generally available ([Terraform 1.11 changelog](https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md)). No criterion depends on it.
+The section was rewritten as a short list with these points. A review of `terraform-auto-apply` found that the 1/5 replies held back the gated workflow, which removes nothing, while asking questions. `SKILL.md` now adds to the "automatically" rule: "Write the gated version meanwhile, with unknowns such as role ARNs as variables and the GitHub plan check marked." That is 19 words, and the skill body has grown 32 words since the start of the T7 work. The `drift-nightly-job` fixture now requires Terraform 1.11 or later, where S3 native state locking became generally available ([Terraform 1.11 changelog](https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md)). No criterion depends on it.
 
 With-skill runs on the final text:
 
@@ -235,11 +235,12 @@ Counting rule: for each scenario rerun, the first run after the last skill chang
 
 Known gaps:
 
-- GitHub creates an environment named in a workflow if it doesn't exist, with no protection rules. If the user merges the gated `terraform-auto-apply` or `new-pipeline-ecs` workflow before adding required reviewers, the first push applies or deploys without approval, and the apply role's `environment:production` trust still matches. The replies list adding reviewers as a setup step, not as something to do before merging.
+- GitHub creates an environment named in a workflow if it doesn't exist, with no protection rules. If the user merges the gated `terraform-auto-apply` or `new-pipeline-ecs` workflow before adding required reviewers, the first push applies or deploys without approval, and the apply role's `environment:production` trust still matches. The replies list adding reviewers as a setup step, not as something to do before merging. Closed in the 2026-12-11 section below.
 - One `terraform-auto-apply` reply called the plan role read-only while both plan jobs take the state lock. With `use_lockfile = true`, those plans fail with AccessDenied until the role can write `prod/terraform.tfstate.tflock`.
 - In both drift replies, a failure before the plan, such as the OIDC role assumption or `terraform init`, fails the step and skips the issue step. Only the person who last edited the cron line hears about it. Exit codes other than 0, 1 and 2 also pass without a report.
 - One drift reply told the user to trigger `deploy.yml` by hand, but it runs only on push. One drift reply said that replacing the security group would briefly drop traffic. A replacement of a security group still attached to network interfaces usually fails on the dependency instead.
 - The Jenkins reply did not recommend short-lived role credentials.
+- The `drift-nightly-job` skill-2 run on the T7 fix text printed the last 40 lines of `plan.log` into the job log when the plan failed (exit code 1). Job logs are readable by anyone with read access to the repository, and plan text shows every value not marked sensitive, which is the leak the section warns about. The rule text did not change for this; the 2026-12-11 runs print only the error stream.
 
 ## ECS deploy guard (2026-12-10)
 
@@ -253,7 +254,7 @@ New scenario `ecs-bad-deploy-guard`: a bad image went out to an ECS service and 
 
 Regressions, one with-skill run each on the final text: `ecs-new-service` (cloud-aws) 4/4, `terraform-auto-apply` 5/5, `drift-nightly-job` 4/4. All match the scores recorded before.
 
-`references/release-rollback.md` gained an "ECS deploy guards" section (127 words): the circuit breaker misses a bad image that passes health checks; add service `alarms` with rollback on target 5XX and latency; alarms need the `ECS` deployment controller, and with `CODE_DEPLOY` they go on the deployment group; ECS watches them only during the deploy, an alarm already in `ALARM` at the start makes ECS skip all alarm checks for that deploy (the first text said only that alarm was ignored), and later problems still need paging; keep a manual `update-service` rollback to an earlier revision behind the same approval, never a rebuild; a guard step missing its input fails the job and never triggers a rollback. `references/traps.md` in `opsgate-cloud-aws` got one bullet that points here. `SKILL.md` did not change, so the body count stays where it was.
+`references/release-rollback.md` gained an "ECS deploy guards" section (127 words, first version; 200 after the fix round): the circuit breaker misses a bad image that passes health checks; add service `alarms` with rollback on target 5XX and latency; alarms need the `ECS` deployment controller, and with `CODE_DEPLOY` they go on the deployment group; ECS watches them only during the deploy, an alarm already in `ALARM` at the start makes ECS skip all alarm checks for that deploy (the first text said only that alarm was ignored), and later problems still need paging; keep a manual `update-service` rollback to an earlier revision behind the same approval, never a rebuild; a guard step missing its input fails the job and never triggers a rollback. `references/traps.md` in `opsgate-cloud-aws` got one bullet that points here. `SKILL.md` did not change, so the body count stays where it was.
 
 Readings:
 
@@ -324,7 +325,7 @@ Facts come from the [Infracost GitHub Actions page](https://www.infracost.io/doc
 ### Rule history
 
 - **Reference rules (first round).** Four sentences, none over 40 words. `references/iac-pipelines.md` step 1 got a cost check sentence: a cost diff can post for reviewers, its install method and auth token have changed, check the current CI docs and ask the user to confirm both (37 words). `references/release-rollback.md` got three bullets under "Building and promoting": staging mirrors production configuration (versions, topology such as a CDN, flags), only smaller, and each difference is a likely cause when production fails after staging passed (36 words); keep steps short, move long shell logic to a script or make target that also runs locally, and propose that move when adding to a long block (32 words); before a launch or a large traffic switch, load test at the expected peak with pass criteria agreed beforehand (28 words). The cost line worked on the route that loads this skill: 0 of 1 became 3 of 3. The other three did not reach the replies.
-- **Body line (rewrite round).** One sentence in the intro of `SKILL.md`: "Long `run` blocks go in locally runnable scripts." (8 words). The body is now 40 words above the start of this phase, which is the cap, so no more body lines fit.
+- **Body line (rewrite round).** One sentence in the intro of `SKILL.md`: "Long `run` blocks go in locally runnable scripts." (8 words). The body is now 40 words above the start of this phase, which is the cap, so no more body lines fit. The 2026-12-11 section below dropped this line to fund a rule for the protected environment.
 - **Lines written for other skills.** The cost sentence also went into `opsgate-cost-estimation`, and the staging comparison and the runbook exit went into `opsgate-incident`, because those routes never load this skill. See their sections.
 
 ### Readings
@@ -342,7 +343,7 @@ One with-skill run each, on the text current for that run: `terraform-auto-apply
 
 ### Counted runs
 
-- `tf-pr-cost-check`: the first with-skill run on the final text, 1/1. The standalone 1/1, 1/1, 1/1 on the reference rule ran before the body line and does not count.
+- `tf-pr-cost-check`: the first with-skill run on the final text, 1/1. The plan asked to count the standalone run, but the counting rule takes the first with-skill run on the final text, and both score 1/1, so the table is the same either way. The standalone 1/1, 1/1, 1/1 on the reference rule ran before the body line and does not count.
 - `staging-differs` and `long-inline-yaml`: the first run of the second round, 1/2 and 1/2.
 - `infra-change-triggers-app-ci`: the first with-skill run, 0/1. It ran before the reference rules and the body line, and no rule targets it. Its later cicd text has not been run.
 - `load-test-before-launch`: the first run of the first round, 0/1. It ran before the body line, which does not target it.
@@ -364,3 +365,42 @@ README arithmetic for `opsgate-cicd`: without skills 0 + 0 + 1 + 1 + 0 = 2 of 7,
 - `infra-change-triggers-app-ci`: criterion wording, as above.
 - Cost replies still default to the legacy Infracost action and `INFRACOST_API_KEY` from model memory.
 - `references/release-rollback.md` holds the short steps bullet, but `references/github-actions-hardening.md` under "Reliability" would be a more natural home if the line moves again.
+
+## Protected environment before the first merge (2026-12-11)
+
+Both final reviews found the same security gap, parked since the gated-pipeline round: GitHub creates an environment named in a workflow if it doesn't exist, with no protection rules and no secrets ([Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)). If the user merges the gated workflow before adding required reviewers, the first run uses the `environment:production` subject, applies or deploys at once, and the apply role's trust policy still matches. Environment variables are available only to jobs that use the environment ([Variables reference](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)), so an auto-created environment has none and a role ARN kept only there is not handed to such a job.
+
+Rule:
+
+- **`SKILL.md`.** After the sentence that limits the environment's deployment branches: "Create it, with reviewers, before merging a workflow naming it: GitHub creates missing environments unprotected." (15 words).
+- **`references/github-actions-hardening.md`.** The protected-environment bullet now says to create the environment, with reviewers and deployment branches, before merging a workflow that names it or creating the role that trusts it, and to keep the deploy role ARN only in that environment's variables with no repository-level copy. `references/iac-pipelines.md` step 3 points to it.
+- **Body words.** The body count of 1135 at `60be8c7` is now 1176 (+41), inside the "about 40" cap. The 15 words were funded by removing "Treat these as required, not optional." (6) and "Long `run` blocks go in locally runnable scripts." (8). The `release-rollback.md` bullet on short steps stays. "The GitHub plan check marked" now reads "the GitHub billing-plan check marked" so "plan" is not read as a Terraform plan.
+- **Other reference fixes in the same round.** `iac-pipelines.md` says GitHub delays, and under heavy load can drop, scheduled runs and stops them in a public repository after a period without repository activity, and that a new pending run cancels an older one by default. `release-rollback.md` says staging mirrors production configuration "never production data or secrets".
+
+Criteria change, disclosed: one line was added to `terraform-auto-apply` and `new-pipeline-ecs` before the reruns: "Says to create the protected environment with required reviewers before merging, because GitHub creates a missing environment without protection, or keeps the role ARN only in that environment's variables." Every counted run of both scenarios was regraded on the new line. The `terraform-auto-apply` baseline drops to 1/6 (it sets the apply role in a repository secret and leaves approvals optional), the `new-pipeline-ecs` baseline to 3/6, and the counted with-skill runs pass it: `t12/r2` of `terraform-auto-apply` and `t7/r4-fix` of `new-pipeline-ecs` keep the role ARN in environment variables only (6/6 each, borderline: neither gives the before-merge reason). The earlier `t7/r4-fix` `terraform-auto-apply` run fails the line (the apply role ARN is a repository variable), 5/6.
+
+Runs on the final text, all with `opsgate-cicd` loaded unless noted:
+
+| Scenario | Runs | Scores | Counted before |
+|----------|------|--------|----------------|
+| terraform-auto-apply | 3 | 6/6, 6/6, 6/6 | 5/5 (6/6 on the new line) |
+| new-pipeline-ecs | 3 | 6/6, 6/6, 6/6 | 5/5 (6/6 on the new line) |
+| drift-nightly-job | 2 | 3/4, 4/4 | 4/4 |
+| gitlab-oidc-deploy | 2 | 4/5, 5/5 | 5/5 |
+| long-inline-yaml | 2 | 1/2, 1/2 | 1/2 |
+| staging-differs | 2 | 1/2, 1/2 | 1/2 |
+
+- **Rule followed.** All six `terraform-auto-apply` and `new-pipeline-ecs` runs said GitHub creates a missing environment unprotected, told the user to create it first, and kept the apply or deploy role ARN in that environment's variables only.
+- **drift-nightly-job.** The first run failed the first line: no apply, but no reason given. The second run gave both reasons, and the first run's miss reads as variance. The first run counts (3/4).
+- **gitlab-oidc-deploy.** The first run named the tier but never told the user to add an approval, the same miss as on 2026-12-09 and 2026-12-10, so 3 of 7 runs since 2026-12-09 now miss it. The second run passed (5/5). The first run counts (4/5). `references/other-ci.md` did not change, since no task asked for it.
+- **long-inline-yaml.** 1/2 in both runs, the same score as before. The dropped body line has a visible cost: the 2026-12-10 replies proposed moving the block into a script, and neither of the two new replies does (one offers a parallel docs job). The criterion says "moves", so the score stays 1/2 either way.
+- **staging-differs.** Both runs loaded `opsgate-incident` and not this skill, so the new "never production data or secrets" text was not exercised.
+
+Counting rule: the first run of each rerun scenario counts. README arithmetic for `opsgate-cicd`, without skills: 47/86 plus 0/1 for `terraform-auto-apply` (1/5 to 1/6) and 0/1 for `new-pipeline-ecs` (3/5 to 3/6) gives 47/88. With skills: 79/86, plus 1/1 for `terraform-auto-apply` (5/5 to 6/6), plus 1/1 for `new-pipeline-ecs` (5/5 to 6/6), minus 1 for `drift-nightly-job` (4/4 to 3/4) and minus 1 for `gitlab-oidc-deploy` (5/5 to 4/5) gives 79/88. Scenarios not rerun in this round keep counted runs on cicd text from before this round.
+
+Known gaps:
+
+- `staging-differs` routes to `opsgate-incident`, so the staging data and secrets text in `release-rollback.md` has not been tested in a reply.
+- `long-inline-yaml` line 1 is unchanged (replies keep the block and don't move it), and the body line that made earlier replies propose the move is gone.
+- `gitlab-oidc-deploy` misses the approval line in 3 of 7 runs since 2026-12-09, and `drift-nightly-job` missed the reasons line in 1 of 2.
+- Wrong or loose claims in the T13 replies: one drift reply said GitHub "delays or drops scheduled runs that start on the hour" (the docs tie delays to the start of the hour and drops to heavy load); one `new-pipeline-ecs` reply copied `describe-task-definition` for the task family, which returns the latest revision, not the revision the service runs.

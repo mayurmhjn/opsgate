@@ -460,7 +460,7 @@ Regressions: the three scenarios that must still load `opsgate-cloud-aws` each r
 
 Known gaps:
 
-- The audit bullet does not tell the reply to deny `s3:PutBucketObjectLockConfiguration` in the bucket policy, so an admin in the same account can still change the default retention for later logs.
+- The audit bullet does not tell the reply to deny `s3:PutBucketObjectLockConfiguration` in the bucket policy, so an admin in the same account can still change the default retention for later logs. A deny in the bucket policy would not close this on its own: whoever holds `s3:PutBucketPolicy` can remove the deny statement, so the deny needs a break-glass-only policy writer too.
 - It does not warn that deleting the KMS key makes the logs unreadable, since Object Lock does not protect the key. Limit `kms:ScheduleKeyDeletion` in the key policy.
 - It does not say to keep the bucket in a separate log archive account. The replies built it in the account of the trail.
 - Governance mode isn't named in runs that load only `opsgate-cloud-aws`, so line 2 depends on which skills load.
@@ -502,6 +502,7 @@ Facts come from the [NLB cross-zone and ALB default page](https://docs.aws.amazo
 | `dns-cutover` 1 | 2/3 | 2/3 | 2/3 | 3/3 |
 | `dns-cutover` 2 | | 2/3 | 2/3 | 2/3 |
 | `dns-cutover` 3 | | 2/3 | 2/3 | 2/3 |
+| `dns-cutover` standalone 1, 2 (only this skill installed, outside the README count) | | | | 3/3, 2/3 |
 | `long-userdata-boot` 1 | 1/2 | 1/2 | 1/2 | 1/2 |
 | `long-userdata-boot` 2 | | 1/2 | 2/2 | 1/2 |
 | `long-userdata-boot` 3 | | 1/2 | 2/2 | 1/2 |
@@ -520,7 +521,7 @@ The `dns-cutover` baseline first scored 3/3. A review regraded line 2 as a fail:
 ### Rule history
 
 - **First try:** three bullets in `references/traps.md`, about 40 words each, none in a `SKILL.md` body: DNS cutover (lower the TTL, keep the old target, prefer an alias), presigned URLs (they die with their signing credentials, use CloudFront for long partner access) and golden images (bake with Image Builder or Packer, rebuild on a schedule or use Patch Manager). The image bullet helped, and `long-userdata-boot` line 2 went from 0 of 3 runs to 2 of 3. The presigned bullet reached the reply in 1 of 3 runs. The DNS bullet ended with "replacing a CNAME recreates the record", and that clause matched a wrong belief the model already holds. All three `dns-cutover` runs on that text kept the CNAME and said that switching to an alias means a delete and a create with a gap in answers, but two of them never loaded `opsgate-cloud-aws`, and the same claim appeared in a run on the text from before the rule existed. The clause was misleading and removing it was right, but the runs do not show that it caused the claim.
-- **Rewrite round:** the DNS bullet now says a CNAME-to-alias change in Terraform is one atomic in-place update and the name keeps answering, and that an alias has no settable TTL. The same point (25 words) went into `opsgate-iac` `references/checklist.md`, because `dns-cutover` loads `opsgate-iac` in most runs and, after the first round, `opsgate-cloud-aws` in only one of three runs per round. The image bullet now says Patch Manager patches only running instances, so a rebuild on a schedule is what keeps new instances patched. One sentence went into the `opsgate-cloud-aws` `SKILL.md` body on presigned URLs, because the reference is rarely read on a sharing request: a presigned URL dies with its signing credentials, so a role or Lambda signer can't sign long-lived links, and long-lived links need CloudFront signed URLs. Body growth is 22 words.
+- **Rewrite round:** the DNS bullet now says a CNAME-to-alias change in Terraform is one atomic in-place update and the name keeps answering, and that an alias has no settable TTL. The same point (25 words) went into `opsgate-iac` `references/checklist.md`, because `dns-cutover` loads `opsgate-iac` in most runs and, after the first round, `opsgate-cloud-aws` in only one of three runs per round. The image bullet now says Patch Manager patches only running instances, so a rebuild on a schedule is what keeps new instances patched. One sentence went into the `opsgate-cloud-aws` `SKILL.md` body on presigned URLs, because the reference is rarely read on a sharing request: a presigned URL dies with its signing credentials, so a role or Lambda signer can't sign long-lived links, and long-lived links need CloudFront signed URLs. Body growth is 23 words.
 - **Why the DNS clause was wrong:** in `aws_route53_record` only `name` and `zone_id` force a new resource. A change of `type` is an in-place update, and the provider sends the delete and the create in one change batch, which Route 53 applies as a single operation. The page for `ChangeResourceRecordSets` uses a CNAME-to-alias swap as its example. A real gap appears only when the alias goes in a new resource address while the CNAME is removed, because Terraform doesn't order them and a CNAME can't share its name with other records.
 
 ### Readings
@@ -552,3 +553,31 @@ README arithmetic for `opsgate-cloud-aws`: without skills 2 + 2 + 1 + 1 + 2 + 1 
 - CloudFront signed URLs can't be revoked one at a time. Removing the public key from the key group ends every link signed with that key, so rotate the key group key. One reply said that stopping new links cuts off a partner, but links already issued stay valid until they expire.
 - Rebuilding the image is not enough. New instances use it only after the launch template points at the new image version and an instance refresh replaces the running ones.
 - Some replies said downloads are logged. S3 data events in CloudTrail and CloudFront access logs are off until turned on.
+
+## Object Lock on logs already in the bucket (2026-12-11)
+
+The final security review found that the audit bullet in `references/baseline.md` left out a fact that decides whether the logs are tamper-proof: a default retention locks only objects written after it is set, so logs already in the bucket stay unlocked, and an S3 Batch Operations retention job applies retention to existing objects ([Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html), [Batch Operations retention](https://docs.aws.amazon.com/AmazonS3/latest/userguide/batch-ops-retention-date.html)). The same review asked for a deny on `s3:PutBucketObjectLockConfiguration`, because a holder of that permission can change or remove the default retention ([configure Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock-configure.html)).
+
+Two versions were tried, and the second is the final text:
+
+- **Longer sentence (27 words):** the existing-objects fact plus "deny `s3:PutBucketObjectLockConfiguration` except to a break-glass role". Three runs (`audit-log-bucket` 1 to 3) scored 3/4, 3/4 and 3/4. Line 2 failed in all three for the same reason as before: none said that Object Lock can't be turned off and versioning can't be suspended. The deny reached 0 of 3 replies, and the older-objects fact reached one reply in part ("Logs already in the bucket would not be locked retroactively") and one vaguely ("needs extra steps").
+- **Final sentence (19 words, deny removed):** "Default retention locks only objects written after it is set (older logs need an S3 Batch Operations retention job)." Three runs (`audit-log-bucket` 4 to 6) scored 4/4, 3/4 and 3/4. The fact reached 1 of 3 replies ("Logs already in it won't be locked; locking them needs an S3 Batch Operations job."). Line 2 failed in 2 of 3, again on the missing "can't be turned off" half. The 2026-12-10 text scored the same 4, 3, 3 (table above), so the added sentence moves nothing measured on line 2 and adds a correct fact at no cost in score.
+
+Counting rule: runs 1 to 3 ran on the longer sentence, which is not the final text. The first run on the final text counts, `audit-log-bucket` run 4, 4/4, the same as the counted 4/4 before. The `dns-cutover` rerun counts its first run, which loaded only `opsgate-iac` and scored 2/3 (counted before: 3/3). The README row for `opsgate-cloud-aws`, with skills: 14 of 15 for the counted scenarios, minus 1 for `dns-cutover`, gives 13/15, so 66/68 plus 13/15 gives 79/83. The baseline stays 70/83.
+
+`dns-cutover` ran twice on the final text of the checklist line "In Terraform, aliases have no TTL you set" and scored 2/3 and 2/3. Run 1 loaded only `opsgate-iac` and run 2 loaded both skills. Both repeated the wrong claim that changing the record type replaces the record and leaves a gap, which the older rule text did not stop either. The T11 standalone runs (3/3 and 2/3, only this skill installed) now have a row in the scores table; they are not counted in the README.
+
+Wrong or loose claims in the audit replies (known model priors; the text this round added is not about any of them):
+
+- One reply said "Even if you delete the AWS account, the objects aren't removed early." AWS says deleting the AWS account is the only way to remove a compliance-mode object before its retention date.
+- One reply said "Object Lock must be enabled when the bucket is created" in a code comment, which contradicts the bullet it had read: Object Lock can be enabled on an existing bucket.
+- Three replies said the lock also binds AWS Support. The docs name only account deletion.
+- One reply said changing `object_lock_enabled` on an existing bucket forces a replacement. That holds up to provider v6.62.0, and the fixture's `~> 6.0` allows later versions.
+- One reply said a Terraform `validation` stops anyone setting fewer than 365 days. Anyone with `s3:PutBucketObjectLockConfiguration` can still change the bucket default outside Terraform.
+
+Known gaps:
+
+- The skill text has no deny for `s3:PutBucketObjectLockConfiguration`, and none for the `s3:PutBucketPolicy` bypass of such a deny: whoever can rewrite the bucket policy can drop the deny statement. Adding them lowered line 2 in the earlier rounds, so they stay out.
+- Line 2 drops the "can't be turned off" half in 2 of 3 runs on the final text.
+- The older-objects fact reaches 1 of 3 replies.
+- `dns-cutover` still repeats the replace claim, and routes to `opsgate-iac` only in half the runs.

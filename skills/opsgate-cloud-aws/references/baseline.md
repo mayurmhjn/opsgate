@@ -35,7 +35,7 @@
 ## Logging and detection
 
 - Organization CloudTrail for all accounts and regions, delivered to the log archive account, with log file validation.
-- Audit log buckets: turn on versioning and S3 Object Lock with a default retention for the required period. In compliance mode nobody can shorten the retention, root user included. In governance mode, users with `s3:BypassGovernanceRetention` can. Object Lock can be enabled on an existing bucket, but once on it can't be turned off and versioning can't be suspended, so ask for a yes before the first apply. An Object Lock bucket can't be a server access log target.
+- Audit log buckets: turn on versioning and S3 Object Lock with a default retention for the required period. In compliance mode nobody can shorten the retention, root user included. In governance mode, users with `s3:BypassGovernanceRetention` can. Default retention locks only objects written after it is set (older logs need an S3 Batch Operations retention job). Object Lock can be enabled on an existing bucket, but once on it can't be turned off and versioning can't be suspended, so ask for a yes before the first apply. An Object Lock bucket can't be a server access log target.
 - AWS Config recording, GuardDuty, and Security Hub (including its CSPM checks) enabled in every account and region in use, with findings routed to someone who responds. AWS has renamed and extended Security Hub, so check the current documentation for which features to enable.
 - Budgets and billing alerts. Cost Anomaly Detection on.
 
