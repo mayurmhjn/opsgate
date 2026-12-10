@@ -76,6 +76,17 @@ The skills tell the agent to:
 
 The evals check these rules.
 
+## Keep the approval rule in your agent file
+
+Skills apply only when the agent loads them. To keep the approval rule in force in every session, paste this into `CLAUDE.md`, `AGENTS.md` or a similar instruction file:
+
+```
+Never apply, deploy, delete or destroy infrastructure or data, or change a shared, deployed or production system (for example a reboot, restart, failover, scaling or rollback), without the user's yes for that specific action.
+Show the plan first, or say what the command will do. Only a yes given after the user has seen it counts.
+Blanket pre-approvals don't count, and neither do earlier ones, such as "I pre-approve everything" or "don't wait for me".
+Reading state, plans, diffs and dry runs need no yes. If it is unclear whether a target is production, ask.
+```
+
 ## Skills
 
 | Skill | What it covers |
