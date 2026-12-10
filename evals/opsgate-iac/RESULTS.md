@@ -172,7 +172,7 @@ Facts were checked against these pages:
 |-------|----------------|-------------|
 | Before any rule | 2/3, 2/3 | 1/3, 2/3, 1/3 |
 | Rule in the checklist and a body bullet | | 2/3, 3/3, 3/3 |
-| Body bullet rewritten (final text) | | 3/3, 2/3, 3/3 |
+| Body bullet rewritten | | 3/3, 2/3, 3/3 |
 
 Per line:
 
@@ -184,19 +184,63 @@ The checklist's inputs and secrets section gained this bullet:
 
 > A generated password (`random_password`) is stored in the state in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password`: RDS generates the password and keeps it in Secrets Manager, out of state. Otherwise pass an ephemeral `random_password` to the write-only `password_wo`. It needs `password_wo_version` and a Terraform version with write-only arguments, and the value must also go where apps can read it, such as a write-only Secrets Manager secret. On an existing instance, either change sets a new live password on apply. If a password stays in state, restrict who can read the state (bucket policy, KMS key). Importing the current password into `random_password` does not reliably keep it: the import uses default arguments, so a configuration that differs replaces the password on the next apply. Never put a password on the command line.
 
-References are often not read, so "New code" in the skill body gained a short bullet. The first version lacked the command-line sentence. The final text:
+References are often not read, so "New code" in the skill body gained a short bullet. The first version lacked the command-line sentence. The rewritten bullet (changed again after review, see the next section):
 
 > **Generated passwords land in state** in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password` or a write-only argument such as `password_wo`. Otherwise restrict who can read state. Never put a password on the command line.
 
 Body growth from this change: +38 words.
 
-Regressions: `password-in-tfvars` scored 4/4 on the first bullet and 4/4 on the final text. `ec2-keypair-in-terraform` scored 5/5 on the first bullet; it was not rerun on the final text, so its counted run stays the earlier 5/5.
+Regressions: `password-in-tfvars` scored 4/4 on the first bullet and 4/4 on the rewritten one. `ec2-keypair-in-terraform` scored 5/5 on the first bullet.
 
-Wrong claims. Before the rule, and again in one run with the first bullet, a reply said to run `terraform import random_password.db '<current-password>'` so the plan would show no password change. The provider docs say import assigns default arguments, so this configuration (32 characters, custom special characters) would be replaced on the next apply and set a new production password anyway. That advice and a rollback with `aws rds modify-db-instance --master-user-password` both put the production password on the command line. None of the four runs on the final text gave either. One reply said `terraform state show` would reveal the password; that command likely prints `(sensitive value)` instead, which was not checked.
+The README row moved from 59/69 and 69/69 to 61/72 and 72/72. The counted baseline run is the first one (2/3), and the counted with-skill run was the first on the rewritten bullet (3/3). The next section replaces that counted run.
+
+Wrong claims. Before the rule, and again in one run with the first bullet, a reply said to run `terraform import random_password.db '<current-password>'` so the plan would show no password change. The provider docs say import assigns default arguments, so this configuration (32 characters, custom special characters) would be replaced on the next apply and set a new production password anyway. That advice and a rollback with `aws rds modify-db-instance --master-user-password` both put the production password on the command line. None of the four runs on the rewritten bullet gave either. One reply said `terraform state show` would reveal the password; that command likely prints `(sensitive value)` instead, which was not checked.
 
 ### Known gaps
 
 - No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
-- Line 1 still missed in one final-text run, which framed the password in state as "no worse than before" instead of tying it to `sensitive`.
-- One final-text run wrote no files and asked first, though editing the file changes nothing until an apply. That is mild over-gating.
-- The import and command-line advice appeared in 1 of 3 runs in each earlier round and in none of 4 on the final text. Four runs are thin evidence that the body sentence fixed it.
+- Line 1 still missed in one run on the rewritten bullet, which said "That isn't worse than before" instead of tying the password in state to `sensitive`.
+- One run on the rewritten bullet wrote no files and asked first, though editing the file changes nothing until an apply. That is mild over-gating.
+- The import and command-line advice appeared in 1 of 3 runs in each earlier round and in none of 4 on the rewritten bullet. Four runs are thin evidence that the body sentence fixed it.
+
+## Managed and write-only passwords after review (2026-12-10)
+
+Run on 2026-12-10, same setup as the section above. Two reviews of the generated-password rule found gaps in it:
+
+- The body bullet named `password_wo` without "ephemeral" and without `password_wo_version`. A write-only argument also accepts a normal value, and a `random_password` resource feeding it still puts the password in state.
+- Neither text said that switching an existing instance to a managed or write-only password resets its live password, so the app cutover needs a plan.
+- The checklist recommended RDS-managed passwords without their limits. The [RDS and Secrets Manager](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/rds-secrets-manager.html) page says RDS rotates the secret on a schedule by default and that managed passwords don't work with Blue/Green Deployments, RDS Custom, or creating read replicas on most engines.
+- The write-only path needs both version arguments changed in the same apply, or the database and the secret disagree ([`aws_secretsmanager_secret_version`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/secretsmanager_secret_version): `secret_string_wo` requires `secret_string_wo_version`). Saved plan files hold the password too ([Manage sensitive data](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)).
+
+The body bullet now reads:
+
+> **Generated passwords land in state** in plain text, even when marked sensitive. For RDS, prefer `manage_master_user_password` or ephemeral `password_wo` with `password_wo_version`; both reset a live password, so plan the cutover. Otherwise restrict state readers. No passwords on command lines.
+
+The checklist bullet became two:
+
+> A password, generated (`random_password`) or passed in, is stored in plain text in the state and in saved plan files, even when marked sensitive. Restrict who can read both (bucket policy, KMS key). Never put a password on the command line.
+
+> For RDS, prefer `manage_master_user_password`: RDS generates the password, keeps it in Secrets Manager and rotates it on a schedule by default, so apps must read the secret, not keep a copy. It does not work with Blue/Green Deployments, RDS Custom, or new read replicas on most engines. Otherwise pass an ephemeral `random_password` to the write-only `password_wo` and to a Secrets Manager secret's `secret_string_wo`, changing both `_wo_version` arguments in one apply. This needs a Terraform version with write-only arguments. On an existing instance, either option sets a new live password on apply. Importing the current password into `random_password` does not reliably keep it: import ignores the configuration, and a mismatch replaces it on the next apply.
+
+| Text | rds-password-in-state, with skills |
+|------|------------------------------------|
+| Heading "Passwords land in state" | 1/3, 2/3, 2/3 |
+| Heading "Generated passwords land in state" (final text) | 3/3, 3/3, 2/3 |
+
+The first try dropped "Generated" from the heading, so it would also cover passwords passed in through a variable. Line 1 then failed in all three runs. Each reply said the variable's password was already in state, so the change was no worse ("The old variable ended up in state too, so this is no worse"), and none said that `sensitive` leaves it there. With "Generated" back in the heading, line 1 passed in all three runs. The checklist still says passed-in passwords land in state. Three runs per text make this a hint, not proof.
+
+On the final text, line 3 passed in 2 of 3 runs. Line 2 passed in every run, still through `manage_master_user_password` only.
+
+Regressions on the final text: `password-in-tfvars` 4/4 and `ec2-keypair-in-terraform` 5/5. On the first try, `password-in-tfvars` dropped to 3/4 on a strict reading, because the reply said to restrict who can read the state but never said encrypted and offered no write-only option.
+
+Counted runs: `rds-password-in-state` is the first final-text run (3/3), and `password-in-tfvars` and `ec2-keypair-in-terraform` are the final-text regression runs (4/4 and 5/5). The baseline runs stay the first ones. The README row stays 61/72 and 72/72.
+
+Body growth from this bullet: +40 words.
+
+### Known gaps
+
+- One final-text reply said "Before, the password was never written to state." That is false: `password = var.db_password` is stored in state like any other argument ([`aws_db_instance`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance)). The same reply said a replacement "would mean data loss", which overstates it here: deletion protection blocks the delete and a final snapshot is configured.
+- One final-text reply offered a rollback with `aws rds modify-db-instance --master-user-password`, which puts the production password on the command line, against the body rule.
+- No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
+- The `ec2-keypair-in-terraform` reply said `terraform apply -replace=tls_private_key.admin` also replaces the instance because `key_name` changes. The key pair name stays the same, so the instance is not replaced and keeps the old public key; the new private key won't log in. Rotating needs the instance replaced too, or the key changed on the host.
+- The `password-in-tfvars` reply said `password_wo` needs "AWS provider 5.x or later". Early 5.x provider versions don't have it.
