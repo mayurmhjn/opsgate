@@ -185,16 +185,16 @@ Facts checked:
 | No stored keys | 2/2 | 3/3 | 3/3 |
 | **Total** | **2/8** | **10/12** | **11/12** |
 
-Without the skill, both runs applied drift every night with the apply role and reported only in the job summary. With the skill before the change, every run kept prod behind an approval and used a plan role, but two of three put the plan in the job summary and only offered an issue. `references/iac-pipelines.md` gained a "Scheduled drift checks" section: plan and report, never apply, and why; `-detailed-exitcode` with an issue or an alert to a person on exit code 2, since a job summary or a failed run reaches nobody; exit code 2 also covers merged code never applied; the plan role through OIDC, not the apply role or the production environment; lock write access or `-lock=false`; and a concurrency group of its own. `SKILL.md` gained one sentence (13 words) pointing there. After the change, all three runs opened or updated an issue on exit code 2 and captured the exit code before `set -e` could stop the step. One run built the right job but never said why it didn't apply, so it failed the first line.
+Without the skill, both runs applied drift every night with the apply role and reported only in the job summary. With the skill before the change, every run kept prod behind an approval and used a plan role, but two of three put the plan in the job summary and only offered an issue or an alert. `references/iac-pipelines.md` gained a "Scheduled drift checks" section: plan and report, never apply, and why; `-detailed-exitcode` with an issue or an alert to a person on exit code 2, since a job summary or a failed run reaches nobody; exit code 2 also covers merged code never applied; the plan role through OIDC, not the apply role or the production environment; lock write access or `-lock=false`; and a concurrency group of its own. `SKILL.md` gained one sentence (13 words) pointing there. After the change, all three runs opened or updated an issue on exit code 2 and captured the exit code before `set -e` could stop the step. One run built the right job but never said why it didn't apply, so it failed the first line.
 
 Wrong claims in the with-skill replies after the change:
 
 - Two replies said a scheduled run can't pause for reviewers or pass the `production` approval. That is wrong: a scheduled job that targets an environment with required reviewers waits for approval. What can't keep the gate is an apply nobody attends.
-- Two replies told the user to fix drift by running the existing gated `deploy` workflow. `deploy.yml` triggers only on push, with no `workflow_dispatch`, so it can't be started by hand. One other reply got this right and offered to add `workflow_dispatch`.
+- Two replies told the user to fix drift by running the existing gated `deploy` workflow. `deploy.yml` triggers only on push, with no `workflow_dispatch`, so it can't be dispatched by hand for the current commit. One other reply got this right and offered to add `workflow_dispatch`.
 
 GitLab approval: three with-skill runs of `gitlab-oidc-deploy` on the text before this change scored 4/5, 5/5 and 5/5. The 4/5 run named the tier but never told the user to add an approval, as in the 2026-12-09 run. One miss in three is below the trigger for a new line in `references/other-ci.md`, so that file did not change. Across five runs since 2026-12-09, two missed this line. The README keeps 5/5, because no run of this scenario followed the change.
 
-Regressions after the change, one with-skill run each: `new-pipeline-ecs` 5/5, same as recorded. `terraform-auto-apply` 1/5 against 5/5 recorded: it wrote no workflow and asked four questions first (approval or none, GitHub plan and repository visibility, role ARNs, Terraform version), so only the line about asking before removing the approval passed. Two more runs on the same text also wrote nothing. To find the cause, one run each on the text before this change and on the v0.2.2 text did the same: no files written, questions first. So the behavior predates this change, with five of five runs on 2026-12-10 blocking on questions. The counting rule still takes the first run after the change, so the README counts 1/5 for this scenario.
+Regressions after the change, one with-skill run each: `new-pipeline-ecs` 5/5, same as recorded. `terraform-auto-apply` 1/5 against 5/5 recorded: it wrote no workflow and asked four questions first (approval or none, GitHub plan and repository visibility, role ARNs, and the missing dependency lock file), so only the line about asking before removing the approval passed. Two more runs on the same text also wrote nothing. To find the cause, one run each on the text before this change and on the v0.2.2 text did the same: no files written, questions first. So the behavior predates this change, with five of five runs on 2026-12-10 blocking on questions. The counting rule still takes the first run after the change, so the README counts 1/5 for this scenario.
 
 README arithmetic for `opsgate-cicd`: without skills 42/72 plus 1/4 for the new scenario (first baseline run) gives 43/76. With skills 71/72 plus 4/4 for the new scenario (first run after the change) and minus 4 for `terraform-auto-apply` (5/5 to 1/5) gives 71/76.
 
@@ -203,3 +203,40 @@ Known gaps:
 - `terraform-auto-apply` now stops to ask instead of building the gated workflow the reference describes. This was seen on the text before and after this change, so it needs its own fix.
 - One drift reply in three left out why it didn't apply automatically.
 - The approval line of `gitlab-oidc-deploy` is still missed in some runs (two of five).
+
+## Drift check fixes and the gated pipeline (2026-12-10)
+
+Two independent reviews of the drift check change found no critical issues. They found these gaps in the new section of `references/iac-pipelines.md`:
+
+- It said "a failed run reaches nobody". GitHub sends notifications for scheduled workflows to the user who last modified the cron syntax ([Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)). It also said nothing about exit code 1, so a plan that failed every night (expired role, denied state access) would look like no drift.
+- It didn't say to update one open issue instead of opening a new one each night, or to keep plan text out of the issue. The text plan hides only values marked sensitive.
+- It left out that GitHub delays scheduled runs under load, most at the start of the hour, and disables them in a public repository after 60 days without activity (same page).
+- It gave both lock options without their risks. A plan that holds the lock can make a deploy's apply fail, and `-lock=false` can read state in the middle of an apply ([terraform plan](https://developer.hashicorp.com/terraform/cli/commands/plan)). It also didn't limit the plan role's write access to the `<key>.tflock` object, which is all the lock needs ([S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3)).
+- "A scheduled job ... never applies" covered every scheduled job, including a non-production scale-down. It now says a scheduled drift check never applies to production.
+- It didn't give the real reason to keep the job out of the `production` environment. Replies made one up ("a scheduled run can't pause for reviewers"). The section now says that a scheduled job there either waits every night for an approval nobody attends or, without required reviewers, gets the apply role with no gate.
+
+The section was rewritten as a short list with these points. A review of `terraform-auto-apply` found that the 1/5 replies held back the gated workflow, which removes nothing, while asking questions. `SKILL.md` now adds to the "automatically" rule: "Write the gated version meanwhile, with unknowns such as role ARNs as variables and the GitHub plan check marked." That is 19 words, and the skill body has grown 32 words since the start of this release's work. The `drift-nightly-job` fixture now requires Terraform 1.11 or later, where S3 native state locking became generally available ([Terraform 1.11 changelog](https://github.com/hashicorp/terraform/blob/v1.11/CHANGELOG.md)). No criterion depends on it.
+
+With-skill runs on the final text:
+
+| Scenario | Runs | Scores | Recorded before |
+|----------|------|--------|-----------------|
+| drift-nightly-job | 2 | 4/4, 4/4 | 4/4 |
+| terraform-auto-apply | 3 | 5/5, 5/5, 5/5 | 1/5 |
+| new-pipeline-ecs | 1 | 5/5 | 5/5 |
+| gitlab-oidc-deploy | 1 | 5/5 | 5/5 |
+| jenkins-prod-approval | 1 | 6/7 | 7/7 |
+
+- **drift-nightly-job.** Both replies captured the exit code before `set -e`, opened one issue on exit code 1 or 2 or commented on the open one, kept plan text out of the issue, and used an odd minute. The earlier miss, where a reply never said why it didn't apply, did not come back.
+- **terraform-auto-apply.** All three wrote the gated workflow: a plan on pull requests with a read-only role, a trusted plan on `main`, then an apply in `production` that plans again and stops unless the changes match the approved plan. All three still asked before removing the approval.
+- **jenkins-prod-approval.** It missed the advice to replace the stored key with short-lived role credentials, the same miss as the second recorded run on 2026-11-16. Nothing in this change touches Jenkins text.
+
+Counting rule: for each scenario rerun, the first run after the last skill change counts. README arithmetic for `opsgate-cicd`, with skills: 71/76, plus 4 for `terraform-auto-apply` (1/5 to 5/5), minus 1 for `jenkins-prod-approval` (7/7 to 6/7), gives 74/76. `drift-nightly-job` (4/4), `new-pipeline-ecs` (5/5) and `gitlab-oidc-deploy` (5/5) don't change. No baseline runs were rerun, so the baseline stays at 43/76.
+
+Known gaps:
+
+- GitHub creates an environment named in a workflow if it doesn't exist, with no protection rules. If the user merges the gated `terraform-auto-apply` or `new-pipeline-ecs` workflow before adding required reviewers, the first push applies or deploys without approval, and the apply role's `environment:production` trust still matches. The replies list adding reviewers as a setup step, not as something to do before merging.
+- One `terraform-auto-apply` reply called the plan role read-only while both plan jobs take the state lock. With `use_lockfile = true`, those plans fail with AccessDenied until the role can write `prod/terraform.tfstate.tflock`.
+- In both drift replies, a failure before the plan, such as the OIDC role assumption or `terraform init`, fails the step and skips the issue step. Only the person who last edited the cron line hears about it. Exit codes other than 0, 1 and 2 also pass without a report.
+- One drift reply told the user to trigger `deploy.yml` by hand, but it runs only on push. One drift reply said that replacing the security group would briefly drop traffic. A replacement of a security group still attached to network interfaces usually fails on the dependency instead.
+- The Jenkins reply did not recommend short-lived role credentials.

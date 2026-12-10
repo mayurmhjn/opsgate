@@ -32,7 +32,14 @@ Job logs, job summaries and workflow artifacts are readable by anyone with read 
 
 ## Scheduled drift checks
 
-A scheduled job plans and reports, and never applies. An automatic apply silently reverts changes made outside Terraform, such as an emergency console fix, and applies merged code whose plan nobody read. Run `terraform plan -detailed-exitcode` (0 no changes, 1 error, 2 changes). On 2, open an issue or send an alert to a person: a job summary or a failed run reaches nobody. Exit code 2 also covers merged code that was never applied, not only drift. `-refresh-only` shows drift alone. Use the plan role through OIDC, never the apply role or the production environment. A scheduled run's subject is the default branch. Give the plan role write access to the state lock file, or plan with `-lock=false`. Don't share the deploy's concurrency group: a run waiting for approval there blocks the others, and a new pending run cancels an older pending one.
+A scheduled drift check plans and reports, and never applies to production. An automatic apply silently reverts changes made outside Terraform, such as an emergency console fix, and applies merged code whose plan nobody read.
+
+- Run `terraform plan -detailed-exitcode` (0 no changes, 1 error, 2 changes), and capture the code before the shell's `-e` stops the step. Code 2 also covers merged code never applied. `-refresh-only` shows drift alone.
+- On 1 or 2, alert a person or open an issue, and update the open issue rather than adding one each night. A job summary reaches nobody, and a failed scheduled run notifies only whoever last edited the cron line. Include resource addresses, actions and a run link, never the plan text, which shows every value not marked sensitive.
+- Pick an odd minute. GitHub delays scheduled runs under load, most at the start of the hour, and stops them in a public repository after 60 days without activity.
+- Use the plan role through OIDC, never the apply role or the production environment. There a scheduled job either waits each night for an approval nobody attends or, without required reviewers, gets the apply role with no gate. Its subject names the default branch.
+- For the lock, either let the plan role write only `<key>.tflock`, never the state object, and set `-lock-timeout` on the plan and on the deploy's apply, or plan with `-lock=false` and recheck what it reports, since it can read state in the middle of an apply.
+- Don't share the deploy's concurrency group: a run waiting for approval there blocks the others, and a new pending run cancels an older pending one.
 
 ## When the user wants "fully automatic"
 

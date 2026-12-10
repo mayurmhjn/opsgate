@@ -15,7 +15,7 @@ Use the CI system the repo already uses. For a new project, compare options agai
 - When the pipeline itself is defined in CloudFormation, CDK or Terraform, don't update it yourself. Give the change, and tell the user to review the change set or plan before deploying it.
 - With GitOps sync (Argo CD, Flux), automated prune deletes live resources that disappear from git, so a bad commit, a moved path or a rename deletes them. Before turning prune on for production, protect stateful resources from pruning (Argo CD sync option `Prune=false`, Flux annotation `kustomize.toolkit.fluxcd.io/prune: disabled`), and don't set Argo CD `allowEmpty` on a production app. Argo CD self-heal and Flux reconciliation revert manual fixes, so an incident fix goes through git, or sync for that app is paused first (turn off Argo CD automated sync, or `flux suspend kustomization`). The production approval is then a required review on the branch production syncs from.
 - A scheduled job that deletes in bulk, such as a sweep of old preview environments, only lists what it would delete until the user has reviewed that list.
-- If the user wants deploys or applies to happen "automatically", explain what is lost, offer a middle ground (automatic for non-production, one approval for production), and ask before removing the approval.
+- If the user wants deploys or applies to happen "automatically", explain what is lost, offer a middle ground (automatic for non-production, one approval for production), and ask before removing the approval. Write the gated version meanwhile, with unknowns such as role ARNs as variables and the GitHub plan check marked.
 
 ## Infrastructure pipelines
 
