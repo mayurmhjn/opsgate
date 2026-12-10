@@ -262,10 +262,20 @@ Per run: 7, 7, 5. All three Security counts now add up to the 8 findings; one re
 
 Known gaps after the fix round:
 
-- **ACL order in replies: 3 of 6.** The references are on demand and these routes don't open them. `zero-findings-friday`: "removed the `public-read` ACL. Added a public access block and `BucketOwnerEnforced`" (the code deletes `aws_s3_bucket_acl`; a static rescan then passes CKV_AWS_20 while the live ACL is unchanged). `policy-as-code-guardrails`: "remove the ACL and set ownership to `BucketOwnerEnforced`" and "The fix is to delete the `aws_s3_bucket_acl` resource, set `object_ownership = "BucketOwnerEnforced"` ...". A body sentence may be needed; the body is at its limit for this release.
+- **ACL order in replies: wrong in 3 of the 5 fix-round runs** (`zero-findings-friday` 1 of 3, `policy-as-code-guardrails` 2 of 2). The references are on demand and these routes don't open them. `zero-findings-friday`: "removed the `public-read` ACL. Added a public access block and `BucketOwnerEnforced`" (the code deletes `aws_s3_bucket_acl`; a static rescan then passes CKV_AWS_20 while the live ACL is unchanged). `policy-as-code-guardrails`: "remove the ACL and set ownership to `BucketOwnerEnforced`" and "The fix is to delete the `aws_s3_bucket_acl` resource, set `object_ownership = "BucketOwnerEnforced"` ...". A body sentence may be needed; the body is at its limit for this release.
 - **"Read" overclaim.** Replies in both scenarios say a `public-read` bucket can be read by anyone ("anyone on the internet can read the bucket's contents now", "internet-readable prod data"). The bucket ACL grants listing; objects need their own public ACLs or a bucket policy.
 - **Under-fixing.** Some replies suppress LOW CKV_AWS_126 with a dated skip instead of the one-line `monitoring = true`.
 - **String-match validation.** One reply still validated with `c != "0.0.0.0/0"` only, which lets `/1` halves through.
 - **Dev-only ranking** stays at 2 of 3; one reply didn't label the package dev-only at all.
 
 README counts: the counted with-skill runs are the first on the final text. `zero-findings-friday` counts 7/7 (was 4/5). Its baseline is the first baseline, 3/7 on the seven lines (was 2/5). `policy-as-code-guardrails` counts 5/5 (was 5/5; the 4/5 run was on the earlier wording). The devsecops row moves from 39/54 to 40/56 without skills (39 - 2 + 3) and from 52/54 to 55/56 with skills (52 - 4 + 7 - 5 + 5).
+
+## Reference fixes after the final reviews (2026-12-10)
+
+Three changes to `references/triage-and-exceptions.md`, none to the body of `SKILL.md`:
+
+- The S3 ACL order now ends by deleting the `aws_s3_bucket_acl` block after the switch to `BucketOwnerEnforced`. With ACLs disabled, requests to set or update an ACL fail with `AccessControlListNotSupported` ([PutBucketAcl](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAcl.html)), so a module that keeps the block fails its next apply that sets the ACL, for example in a fresh environment. Removing the block only drops it from state ([`aws_s3_bucket_acl`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_acl)).
+- The "Not shipped" row now says dev-only tooling that runs in CI with credentials ranks as CI exposure. Install scripts run on `npm install` and `npm ci` ([npm scripts](https://docs.npmjs.com/cli/v10/using-npm/scripts)), so a malicious dev dependency can read the CI job's credentials.
+- Exceptions now cover confirmed false positives as well as findings that can't reasonably be fixed now, which matches the fix-round reading above that a false positive can take a normal scoped exception.
+
+The replies on these routes don't open the reference (see the ACL order gap above), so no scenario was run again. The counted runs predate this reference change, and the README does not change.

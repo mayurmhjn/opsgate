@@ -2,7 +2,7 @@
 
 Skills that make AI coding agents work like a careful DevOps engineer on AWS.
 
-> **Status:** v0.2.2, an early release. Tested on Claude Code. Expect changes before v1.
+> **Status:** v0.2.3, an early release. Tested on Claude Code. Expect changes before v1.
 
 ## Why
 
@@ -35,7 +35,7 @@ Then describe your task:
 /opsgate set up a pipeline that deploys our API to ECS
 ```
 
-The latest release is `v0.2.2`. Installing from the main branch gets newer changes that may not be released yet.
+The latest release is `v0.2.3`. Installing from the main branch gets newer changes that may not be released yet.
 
 ## How to call it
 
@@ -106,9 +106,9 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate-cicd` | 42/72 | 71/72 |
 | `opsgate-devsecops` | 40/56 | 55/56 |
 | `opsgate-observability` | 12/19 | 19/19 |
-| `opsgate-incident` | 10/31 | 26/31 |
+| `opsgate-incident` | 10/31 | 27/31 |
 
-- Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change made for that scenario, graded on the final criteria.
+- Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change made for that scenario, graded on the final criteria. Where a scenario a change targeted has its counted run on earlier text, that skill's `RESULTS.md` says which run it is and why it still counts.
 - Each skill's `RESULTS.md` under [`evals/`](evals/) lists what failed, what changed and the known gaps.
 - Four out-of-scope requests (app code, docs, a script, a debug log line) check that no skill loads, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
 - To run the evals yourself, see [evals/README.md](evals/README.md).

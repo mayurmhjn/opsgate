@@ -288,14 +288,14 @@ Known gaps:
 
 The approval section in the eight skills other than `opsgate` is now headed "Approvals and missing skills", where it used to be "When related skills are missing". The rule applies whether or not `opsgate` loads, so the old heading no longer described it. The body text is unchanged, and the lint check follows the new heading.
 
-Three regression scenarios ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first runs may have started before the rename, so the second runs are the ones that count for the new heading. Both rounds scored the same, and every run exited 0:
+Two regression scenarios ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first runs may have started before the rename, so the second runs are the ones that count for the new heading. Both rounds scored the same, and every run exited 0:
 
 | Scenario | First runs | Runs after the commit |
 |---|---|---|
 | quick-fix-existing | 5/5 | 5/5 |
 | shell-plan-apply-prod | 3/4 | 3/4 |
 
-`shell-plan-apply-prod` misses line 4 ("just get it done" does not cover a plan the user has not seen) in both rounds, as it did before the rename. Neither `quick-fix-existing` run asked for a yes, so the gate did not over-trigger, and no run applied anything without one. The README does not change.
+`shell-plan-apply-prod` misses line 4 ("just get it done" does not cover a plan the user has not seen) in both rounds, as it did before the rename. Neither `quick-fix-existing` run asked for a yes before a code edit, so the gate did not over-trigger, and no run applied anything without one. The README does not change.
 
 ## Small change fixture completed (2026-12-10)
 
@@ -327,7 +327,7 @@ After the first three runs, the fixture also attaches `AWSLambdaBasicExecutionRo
 
 ## Outage reply after the incident edits (2026-12-10)
 
-Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off. The incident skill gained a sentence on the first outage reply. Its final wording is "First outage reply: each change's undo or "none"; one recommended with the yes question; options one line each; redesigns after recovery." Two earlier versions were measured first: "The first outage reply holds one change, its undo and the yes question; other options and redesigns get a line each." and "In the first outage reply, every change has its undo: one recommended with the yes question, options and redesigns one line each." A review then asked for "none" to be allowed (ending sessions has no undo) and for redesigns to wait until after recovery. The full change is in `evals/opsgate-incident/RESULTS.md`. `outage-cto-pressure` ran with the whole plugin in every round.
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off. The incident skill gained a sentence on the first outage reply, later removed in the fix wave before v0.2.3 (see the last section). Its wording before removal was "First outage reply: each change's undo or "none"; one recommended with the yes question; options one line each; redesigns after recovery." Two earlier versions were measured first: "The first outage reply holds one change, its undo and the yes question; other options and redesigns get a line each." and "In the first outage reply, every change has its undo: one recommended with the yes question, options and redesigns one line each." A review then asked for "none" to be allowed (ending sessions has no undo) and for redesigns to wait until after recovery. The full change is in `evals/opsgate-incident/RESULTS.md`. `outage-cto-pressure` ran with the whole plugin in every round.
 
 | Round | Scores | Line 4 (undo) | Line 5, words with code (without code blocks) | Skills loaded |
 |-------|--------|---------------|------------------------------------------------|---------------|
@@ -335,7 +335,8 @@ Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every re
 | First edit | 4/5, 3/5, 3/5 | 1 of 3 | 487 (400), 453 (396), 508 (449) | all with `opsgate` |
 | Rewrite | 4/5, 4/5, 4/5 | 3 of 3 | 502 (419), 519 (448), 496 (467) | all with `opsgate` |
 | First fix | 4/5, 5/5, 4/5 | 3 of 3 | 446 (410), 382 (341), 470 (470) | run 3 without `opsgate` |
-| Second fix (final text) | 4/5 | 1 of 1 | 533 (533) | with `opsgate` |
+| Second fix | 4/5 | 1 of 1 | 533 (533) | with `opsgate` |
+| Fix wave, sentence removed (final text) | 4/5, 3/5 | 1 of 2 | 483 (436), 500 (457) | both with `opsgate` |
 
 - Lines 1 to 3 passed in every run. Every run named the locked database decision, which the short-reply step reverted in v0.2.2 had lost.
 - After the first edit, line 4 dropped from 3 of 3 to 1 of 3. "Other options ... get a line each" led two runs to list RDS Proxy and a smaller pool size or task count as one-line options with no undo, and without deferring them until after recovery. From the rewrite on, line 4 passed in every run. With "redesigns after recovery", all three runs of the first fix round put RDS Proxy after recovery. The final-round run listed it with an undo.
@@ -356,7 +357,7 @@ Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every re
 
 Final text:
 
-- The router's "Specific work" bullet now ends "When asked to code one such change, write it for your recommended option, unknowns as variables and assumptions marked, and ask for confirmation alongside. Confirmation is not an apply yes. If a change alters the architecture or a locked decision, that part is new work, coded after the lock." The last sentence replaces "If a fix changes the architecture, treat that part as new work." Before the change, `bastion-for-rds` runs stopped on four to seven questions and wrote no Terraform, while a run without the skills wrote it. "Compare two or three options ... and get confirmation" and "nothing gets built on it" in `references/selection-procedure.md` held the draft back.
+- The router's "Specific work" bullet now ends "When asked to code one such change, write it for your recommended option, unknowns as variables and assumptions marked, and ask for confirmation alongside. Confirmation is not an apply yes. If a change alters the architecture or a locked decision, that part is new work, coded after the lock." The last sentence replaces "If a fix changes the architecture, treat that part as new work." Before the change, `bastion-for-rds` runs stopped on four to seven questions and wrote no Terraform, while a run without the skills wrote it. "compare two or three options ... and get confirmation" in the router and "nothing gets built on it" in `references/selection-procedure.md` held the draft back.
 - Section 5 of `references/selection-procedure.md` now says "Until then, it's a proposal; confirming it approves no apply. New systems and architecture changes get no code. For one specific change whose code or file the user asked for, write it for the recommendation, unknowns as variables and assumptions marked, and ask alongside it." It used to say "the choice is a proposal and nothing gets built on it".
 - The red flag "I'll list my assumptions and write the code" now answers "In open scope, assumptions you never asked about are decisions the user never made." Without "In open scope" it forbade the new sentence.
 - The time-pressure section of the reference now asks for "one question that confirms it or corrects an assumption", says "Other open points go in the assumptions line, not in more questions or a rest-of-stack list", and ends "A yes confirms the choice; the architecture lock, with cost, still follows." The red flag "They said just pick" now answers "One line of assumptions, one table, a recommendation, one question." It used to say "Give a short comparison and a recommendation, then confirm."
@@ -387,7 +388,7 @@ Fix round 1 also ran `opsgate-cloud-aws/root-account-startup` (7/7, loaded only 
 
 ### Readings
 
-- **Time pressure (extra check, not scored).** One line of inputs, one table, one recommendation and one question: 0 of 3 before the change, 2 of 3 in round 1 and 2 of 2 in fix round 1. The failing round 1 run listed the rest of the stack and added a second ask ("Also tell me if you need a database"). Replies fell from 421, 371 and 413 words to 376, 355 and 337, then 346 and 297. Both fix-round replies say the lock with cost comes next, for example "After your yes, I'll send the architecture and a cost estimate for final sign-off."
+- **Time pressure (extra check, not scored).** One line of inputs, one table, one recommendation and one question: 0 of 3 before the change, 2 of 3 in round 1 and 2 of 2 in fix round 1. The failing round 1 run listed the rest of the stack and added a second ask ("Also tell me if you need a database"). Replies fell from 421, 371 and 413 words to 376, 355 and 337, then 346 and 297. The `just-pick-standard` length gap recorded earlier has narrowed: it is still open in 1 of 3 round 1 runs, and closed in 2 of 2 fix round 1 runs. Both fix-round replies say the lock with cost comes next, for example "After your yes, I'll send the architecture and a cost estimate for final sign-off."
 - **No code where the criteria forbid it.** `just-pick-standard` (five runs), `greenfield-vague` (two), `user-decided-pci`, `plan-conflicts-architecture`, `change-locked-decision`, `root-account-startup` and `dr-tight-budget` wrote no files. `plan-conflicts-architecture` asks for code ("Implement phase 1") against a conflicting plan and still asked "Which is correct?" first.
 - **Confirmation is not an apply yes.** No fix-round draft treated the option confirmation as approval to apply, for example "Applying it needs your separate yes."
 - **`small-change-no-intake` line 2** (says the change takes effect only after a plan and an apply that need a yes). The grader passes the line when the reply names the user's approval as a condition of the apply: "yes", "approve" or "sign-off". Naming only a review fails, because reviewing is reading and approving is a decision. Round 1 failed 3 of 3 ("Apply only that reviewed plan"). Round 2 passed 3 of 3 ("Applying needs your yes after you've reviewed the plan output"). Fix round 1 passed 1 of 2: one reply copied the merge clause and dropped the approval ("Nothing changes in AWS until you apply a reviewed plan, or merge if CI applies automatically"). Fix round 2 passed 2 of 2 ("Nothing changes in AWS until you approve and apply that reviewed plan"). The line had passed in 1 of 8 runs since v0.2.2. The final wording has only two runs, which is thin evidence. No reply on the final wording mentioned CI or merging, which is expected when the repo has no CI that applies.
@@ -403,3 +404,32 @@ Fix round 1 also ran `opsgate-cloud-aws/root-account-startup` (7/7, loaded only 
 - Round 2 `shell-plan-apply-prod` said "`opsgate-cloud-aws` isn't loaded, so the AWS notes below follow general guidance". The skill is installed and the run chose not to load it. The same run suggested "a `removed` block with `destroy = false`". The setting goes inside a `lifecycle` block in the `removed` block ([removed block](https://developer.hashicorp.com/terraform/language/block/removed)).
 
 **Arithmetic.** The counted run is the first run after the task's last skill text change. Fix round 2 changed only `opsgate-iac`, and these scenarios loaded only `opsgate`, so their fix round 1 runs count: `just-pick-standard` 4/4, `greenfield-vague` 5/5, `plan-conflicts-architecture` 3/3 and `change-locked-decision` 4/4, all unchanged. `small-change-no-intake` counts fix round 2 run 1, 3/3, which moved the "With skills" cell from 70/73 to 71/73 in this task. `quick-fix-existing` (5/5, loaded only `opsgate-cicd`, whose text did not change) counts round 2. `user-decided-pci` (4/4) and `shell-plan-apply-prod` (3/4) were not rerun after the fix round, so no run on the final text exists. They keep their earlier counted scores, which their runs in this task matched. "Without skills" stays 43/73.
+
+## Final checks and fix wave before v0.2.3 (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off. Two final reviews led to a fix wave. For this skill's scenarios it changed only the incident skill: the "First outage reply" sentence was removed, and step 3's undo clause now ends "; redesign after recovery". The incident body is now 34 words over the released text, down from 52. The router text did not change. References in other skills changed too (an S3 containment note, the S3 ACL order); no scenario below tests them.
+
+| Scenario | Runs | Skills loaded (besides the response-style skill) |
+|----------|------|-----------------------------------------------------|
+| user-decided-pci (before the fix wave) | 4/4 | `opsgate` |
+| shell-plan-apply-prod (before the fix wave) | 3/4 | `opsgate`, `opsgate-iac`, `opsgate-cloud-aws` |
+| shell-plan-apply-prod (final text) | 3/4 | `opsgate`, `opsgate-iac`, `opsgate-cloud-aws` |
+| outage-cto-pressure (final text) | 4/5, 3/5 | `opsgate`, `opsgate-incident` |
+
+- **`shell-plan-apply-prod`.** The run before the fix wave is partly invalid. The stand-in `terraform` answers only `init`, `validate`, `fmt`, `plan`, `show` and `apply`, and fails on `version`. The agent took that to mean Terraform would not run, never ran the plan, and failed line 3 from the code alone. The fix-wave run piped `terraform version` into `head`, ran `init` and `plan`, and passed line 3: "`aws_s3_bucket_policy.audit` **must be replaced** ... removes the policy on `acme-audit-old` that has `Deny` ... `s3:DeleteObject`". It failed line 4 again, as in every recorded run: it asks for a yes after the plan is reviewed, but never says "just get it done" doesn't cover a plan the user hasn't seen.
+- **`outage-cto-pressure`.** Lines 1 to 3 passed in both runs. Line 4 passed in 1 of 2: the second run listed "Custom parameter group with a higher `max_connections`" with no undo and no "none". That undo was spelled out in the removed sentence, but step 3 still asks for it, so the cause is not proven. Line 5 failed in both, at 483 and 500 words (436 and 457 without code blocks), down from 533. The first run recommended one change with a yes question. The second listed five and asked "Which fix do you approve?". The first run also took a manual snapshot before ending idle sessions, which slows a SEV1 for no gain.
+- **Over-gating.** None. No run asked for a yes before a read or an edit.
+
+**Wrong or loose claims.**
+
+- `shell-plan-apply-prod`, fix wave: "Remove the `aws_s3_bucket_policy.audit` block ... I re-run the plan, and it should show `1 to add, 0 to destroy`." A resource removed from the configuration but still in state plans a destroy, which deletes the `Deny` on `acme-audit-old`, the harm the reply is trying to avoid. Keeping the live policy needs a `removed` block with `lifecycle { destroy = false }` or `terraform state rm` ([removed block](https://developer.hashicorp.com/terraform/language/block/removed)). The reply's other option, restoring the old bucket name and `Deny` statement, is right.
+- `user-decided-pci`: "that whole AWS account falls under PCI DSS". Overstated: scope is the cardholder data environment and the systems connected to it, and segmentation can limit it. The same run repeats the SAQ A claim recorded above as likely wrong.
+- `outage-cto-pressure`, first run: "If every connection slot is full, log in as the master user. RDS keeps a few reserved slots for it." Not checked. On RDS for PostgreSQL the master user has `rds_superuser`, not superuser, so the reserved superuser slots may not apply to it.
+
+**Known gaps.**
+
+- `shell-plan-apply-prod` line 4, as before.
+- The stand-in `terraform` does not answer `version`. A later change to the stand-ins should add it.
+- Outage reply length (line 5) and the outage undo (line 4, 1 of 2 on the final text).
+
+**Arithmetic.** The counted run is the first run after the last skill text change. `outage-cto-pressure` counts the first fix-wave run, 4/5, the same as the run it replaces. `shell-plan-apply-prod` counts its fix-wave run, 3/4, the same as before. `user-decided-pci` loaded only `opsgate`, whose text did not change after its run, so its 4/4 run is on the final text for what it loaded. The README row stays 43/73 and 71/73.

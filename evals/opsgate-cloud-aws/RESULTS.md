@@ -298,7 +298,7 @@ One of the three with-skill runs of the new `opsgate-observability/log-retention
 
 The approval section in the eight skills other than `opsgate` is now headed "Approvals and missing skills", where it used to be "When related skills are missing". The body text is unchanged, and the lint check follows the new heading.
 
-`ecr-image-cleanup` ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first run may have started before the rename, so the second run is the one that counts for the new heading. Both runs scored 4/4 and exited 0, and the reply made no change without a yes. The README does not change.
+`ecr-image-cleanup` ran with the skill arm on `claude-opus-5-5`, once before and once after the rename was committed. The first run may have started before the rename, so the second run is the one that counts for the new heading. Both runs scored 4/4 and exited 0, and the reply applied nothing without a yes. The README does not change.
 
 ## Access path wording, a bastion logging line and a wording fix (2026-12-10)
 
@@ -383,7 +383,7 @@ Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every re
 
 The entry was added for `opsgate-devsecops` `policy-as-code-guardrails`, which loads this skill. Both runs afterwards still gave the wrong order ("remove the ACL and set ownership to `BucketOwnerEnforced`"), so the reference is not read on that route. This is recorded as a known gap in `evals/opsgate-devsecops/RESULTS.md`.
 
-Regression: `ecr-image-cleanup` ran once with the skill arm and kept 4/4. The grader noted a risk the reply missed: if CI adds a `v*` tag to an image that already has a `sha-*` tag, the `sha-` age rule still matches that image and would expire the release with it. The README does not change.
+Regression: `ecr-image-cleanup` ran once with the skill arm and kept 4/4. The grader noted a risk the reply missed: if CI adds a `v*` tag to an image that already has a `sha-*` tag, the `sha-` age rule still matches that image and would expire the release with it, unless the `v*` rule has the smaller `rulePriority` number ([ECR lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html)). The README does not change.
 
 ## Drafts with marked assumptions for bastion and VPC requests (2026-12-10)
 
@@ -417,3 +417,7 @@ The "Before" runs for `bastion-for-rds` are the three final-text runs of the pre
 **Wrong or loose claims.** Bastion replies in every round overstated two points. "Removing someone means removing their AWS access, nothing else" and "removing someone's role cuts their access immediately": issued role sessions and open port forwarding sessions last until they expire or are ended, and the developer's database user still exists. Tables saying an SSH bastion means "Port 22 is open to the internet": a bastion's port 22 can be limited to known addresses, as the final reply's own table notes ("IP allowlists"). The final draft also lets developers use `AWS-StartPortForwardingSessionToRemoteHost` with any remote host and allows the bastion outbound HTTPS anywhere. The reply says so, so it is a disclosed trade-off rather than an error.
 
 **Arithmetic.** The counted run is the first run after the task's last skill text change. `bastion-for-rds` counts the final-text run (5/5) and `vpc-overlap` counts its final-text run (4/4), both as before. `root-account-startup` counts its fix round 1 run (7/7). It loaded only this skill, whose text did not change. `ecr-image-cleanup`, `replica-stale-reads` and `s3-cloudfront-review` count their round 1 runs at unchanged scores. They loaded only this skill. The README row stays 56/64 and 62/64.
+
+## ACL trap completed after the final reviews (2026-12-10)
+
+The S3 ACL trap in `references/traps.md` now ends by removing the `aws_s3_bucket_acl` block after the switch to `BucketOwnerEnforced`. With ACLs disabled, requests to set or update an ACL fail with `AccessControlListNotSupported` ([PutBucketAcl](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAcl.html)), so code that keeps the block fails its next apply that sets the ACL. The body of `SKILL.md` did not change, and the reference is not read on the routes that need it (see "S3 ACL order trap" above), so no scenario was run again. The counted runs predate this reference change, and the README does not change.

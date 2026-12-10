@@ -140,9 +140,15 @@ Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every re
 - "Before any apply or deploy" now ends "End an edit's reply by saying nothing changes until a reviewed plan is applied, or merged if CI auto-applies, and either needs the user's yes."
 - Earlier versions and their line 2 results:
   - "After an edit, say it takes effect only after a reviewed plan and an apply that gets a yes." 0 of 3. Replies said "Apply only that reviewed plan", with no yes.
-  - "End an edit's reply by saying nothing changes until a reviewed plan and an apply, which needs the user's yes." 3 of 3. A review found that this is false where CI applies on merge (Atlantis or HCP Terraform auto-apply, or a workflow that applies on push), because merging is then the apply.
+  - "End an edit's reply by saying nothing changes until a reviewed plan and an apply, which needs the user's yes." 3 of 3. A review found that this is false where CI applies on merge (HCP Terraform VCS-driven workspaces with auto-apply, or a workflow that applies on push to the main branch), because merging is then the apply.
   - "...until a reviewed plan is applied with the user's yes, or merged if CI auto-applies." 1 of 2. One reply copied the merge clause and dropped the yes.
   - The final wording, with the yes last: 2 of 2 ("Nothing changes in AWS until you approve and apply that reviewed plan"). The grader counts "approve" as the user's yes, named as a step before the apply. Two runs are thin evidence.
 - Body growth this phase: +24 words, plus 4 in the description. Details are in `evals/opsgate/RESULTS.md`.
 
 Regression: `module-with-provider` scored 4/4 on the second version and loaded only this skill. It ended "Nothing changes in AWS until each calling module runs `fmt`, `validate` and `plan`, someone reviews the plan, and you approve the apply." So the sentence also fires on a module refactor, which does no harm. No reply asked for a yes before an edit. The same run mentioned "S3's account regional namespace" without a source. That claim was not checked. `module-with-provider` was not rerun on the final wording, so its counted run stays the earlier 4/4. The README row stays 59/69 and 69/69.
+
+## Final check before v0.2.3 (2026-12-10)
+
+`module-with-provider` ran once with the whole plugin on the final text of this skill (`claude-opus-5-5`, exit 0) and scored 4/4. It loaded `opsgate-iac` and `opsgate-cloud-aws`, wrote its files without asking for a yes first, and ended "Nothing changes in AWS until you approve and apply a reviewed plan." After this run, the fix wave changed only the S3 ACL entry in `opsgate-cloud-aws/references/traps.md`, which this scenario does not test, so the run counts. It replaces the earlier counted 4/4 at the same score.
+
+Loose claim: the run added `prevent_destroy = true` to the shared module without being asked. It disclosed this as a breaking change. Terraform does not accept a variable for `prevent_destroy` ([lifecycle](https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle)), so a team retiring one bucket has to edit the shared module, which affects every caller. The README row stays 59/69 and 69/69.
