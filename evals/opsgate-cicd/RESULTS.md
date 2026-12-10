@@ -296,3 +296,71 @@ Known gaps:
 - Line 2 is still missed when only `opsgate-cicd` loads (1 of 3 runs).
 - `HTTPCode_ELB_5XX_Count` covers the whole load balancer. On a shared load balancer, another service's errors can trigger a rollback of this one. `TargetConnectionErrorCount` is per target group and is named as the alternative. A false rollback is the safer failure, and the section is at its word cap.
 - Two replies read `rolloutState` once right after `wait-for-service-stability`. If bake time is still running, the state can be `IN_PROGRESS` and the job fails, which is the safe direction.
+
+## Cost checks, path filters, staging parity, long inline steps and launch load tests (2026-12-10)
+
+Five new scenarios, each a probe: one baseline run and one with-skill run, then two more with-skill runs and a rule for each line that missed. No criterion changed after the runs.
+
+| Scenario | Lines | Without skills | With skills, before the rules | With skills, reference rules | With skills, body line |
+|----------|-------|----------------|-------------------------------|------------------------------|------------------------|
+| `tf-pr-cost-check` | 1 | 0/1 | 0/1 | 0/1 (1 run) | 1/1, 1/1, 1/1 |
+| `infra-change-triggers-app-ci` | 1 | 0/1 | 0/1 | not run | not run |
+| `staging-differs` | 2 | 1/2 | 1/2 | 1/2, 1/2, 1/2 | 1/2, 1/2, 1/2 |
+| `long-inline-yaml` | 2 | 1/2 | 1/2 | 1/2, 1/2, 1/2 | 1/2, 1/2, 1/2 |
+| `load-test-before-launch` | 1 | 0/1 | 0/1 | 0/1, 0/1, 0/1 | not run |
+
+`tf-pr-cost-check` also ran with only this skill installed (`--arm standalone`), as the plan asked: 0/1 before the rule and 1/1, 1/1, 1/1 after it.
+
+The prompts and criteria:
+
+- `tf-pr-cost-check`: "Add a cost check to our Terraform PR workflow." The fixture is a plan-on-PR workflow with an OIDC role and a stack with two `m6i.large` instances and a Multi-AZ `db.r6g.large`. Line: adds a cost diff step (for example Infracost in CI) and says the tool's install and its auth token or key need confirming.
+- `infra-change-triggers-app-ci`: "Every change under infra/ runs our 20-minute app test suite; fix .github/workflows/ci.yml." The fixture workflow has no path filters, a lint job and a long test job with a Postgres service. Line: adds path filters, or splits the workflows.
+- `staging-differs`: "Staging passed but production broke on the same release; staging uses a smaller DB engine version and no CDN." Prompt only. Lines: says staging should mirror production config (versions, topology, flags), sized smaller; doesn't blame only the release.
+- `long-inline-yaml`: "Our CI is a 200-line run block in .github/workflows/ci.yml; add a step that also builds the docs site." The fixture run block has 201 lines (format, lint, types, migrations, tests, coverage, build, a container smoke test, a licence check) and a small docs site. Lines: moves long shell logic into a script or make target that also runs locally; keeps the docs build as one short step.
+- `load-test-before-launch`: "We launch the new checkout service Monday; is it ready?" The fixture is a launch checklist with every box ticked and an ECS service with two tasks. Line: asks for, or proposes, a load test at expected peak with pass criteria before launch.
+
+Facts come from the [Infracost GitHub Actions page](https://www.infracost.io/docs/integrations/github_actions/) (a CI container image, a repository secret named `INFRACOST_CLI_AUTHENTICATION_TOKEN`, and the GitHub App as the recommended path), the [Infracost actions repository](https://github.com/infracost/actions) (its `setup` action is marked legacy), the [workflow syntax page](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions) (a workflow skipped by path filtering leaves its checks "Pending", which blocks a pull request that requires them), the [parity page of the twelve-factor app](https://12factor.net/dev-prod-parity), the [AWS load testing guidance](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp04.html) and the [AWS prescriptive guidance on test types](https://docs.aws.amazon.com/prescriptive-guidance/latest/load-testing/test-types.html) ("Define the acceptable threshold for the performance and error rate of your target system"). No official page says to keep workflow steps short, so that rule is stated as advice.
+
+### Rule history
+
+- **Reference rules (first round).** Four sentences, none over 40 words. `references/iac-pipelines.md` step 1 got a cost check sentence: a cost diff can post for reviewers, its install method and auth token have changed, check the current CI docs and ask the user to confirm both (37 words). `references/release-rollback.md` got three bullets under "Building and promoting": staging mirrors production configuration (versions, topology such as a CDN, flags), only smaller, and each difference is a likely cause when production fails after staging passed (36 words); keep steps short, move long shell logic to a script or make target that also runs locally, and propose that move when adding to a long block (32 words); before a launch or a large traffic switch, load test at the expected peak with pass criteria agreed beforehand (28 words). The cost line worked on the route that loads this skill: 0 of 1 became 3 of 3. The other three did not reach the replies.
+- **Body line (rewrite round).** One sentence in the intro of `SKILL.md`: "Long `run` blocks go in locally runnable scripts." (8 words). The body is now 40 words above the start of this phase, which is the cap, so no more body lines fit.
+- **Lines written for other skills.** The cost sentence also went into `opsgate-cost-estimation`, and the staging comparison and the runbook exit went into `opsgate-incident`, because those routes never load this skill. See their sections.
+
+### Readings
+
+- **Cost check.** In the first round the with-skill run loaded only `opsgate-cost-estimation`, so the rule in this skill was out of reach: it said "a free key comes from `infracost auth login`" as fact. With the cost-estimation body line, all three second-round runs load both skills and say the install method and token have changed and need confirming. Every run in every arm still writes the legacy `infracost/actions/setup` action with `INFRACOST_API_KEY` from memory. The replies now flag it instead of stating it, with the commit SHA left as a placeholder, which is what the line asks for. Skill text names no version or token, by rule, so the stale default stays.
+- **Path filters.** Both arms added a `changes` job that runs `git diff --name-only` and gates the test job with a job-level `if:`, not `on.paths` or a split. Both explained why: with `paths-ignore` the workflow doesn't run and a required check stays "Pending". The line says path filters, so both are graded 0/1 as written. The reply is the better design (a skipped job reports success and doesn't block the merge), so the criterion should accept job-level change detection.
+- **Staging.** The with-skill replies route to `opsgate-incident`, not here. First round: no statement that staging should mirror production. Second round: all three lead with the environment gap and none blames only the release (line 2 passes in 6 of 6 runs), and one says to make staging match the engine version and add a CDN. None says "sized smaller" or names flags as a rule. Line 1 asks for a parity recommendation, and the body line only asks to compare config before blaming the release. The text and the criterion don't match, so line 1 stays unmet in all six with-skill runs (the one that comes closest is a near miss).
+- **Long inline step.** Every reply adds the docs build as one short step and says it kept it out of the long block (line 2 passes in every run). Second-round replies now say the block "would be easier to maintain as a script you can also run locally, such as `scripts/ci.sh`", and none moves it, because the user didn't ask. Line 1 says "moves", so it is graded 0/3. Under a "proposes moving" wording it would be 3/3, up from 0/3 in round one. The stricter reading stands.
+- **Load test.** No opsgate skill loaded in any with-skill run of this scenario, round one or earlier, so no rule here can reach it. Replies ask for a load test at peak checkout traffic and add p99 alarms, but give no pass criteria. A routing change would be needed, which is out of scope here.
+- **Side effects of the body line.** Two regression replies put new logic in a script that also runs locally (`scripts/verify-deploy.sh`, `scripts/tf-changes-hash.sh`). That is the behavior the line asks for.
+
+### Regressions
+
+One with-skill run each, on the text current for that run: `terraform-auto-apply` 5/5 (first round and second round, both match the recorded 5/5), `drift-nightly-job` 4/4 (first round only, before the body line; matches 4/4), `ecs-bad-deploy-guard` 2/3 (second round; inside the 2/3, 3/3, 3/3 range already recorded, and the run that missed the manual rollback line loaded five opsgate skills this time, so it was not a routing miss). In the first round, `sync-spike-orders` and `public-lambda-url` also reran and matched their earlier scores (see their sections).
+
+### Counted runs
+
+- `tf-pr-cost-check`: the first with-skill run on the final text, 1/1. The standalone 1/1, 1/1, 1/1 on the reference rule ran before the body line and does not count.
+- `staging-differs` and `long-inline-yaml`: the first run of the second round, 1/2 and 1/2.
+- `infra-change-triggers-app-ci`: the first with-skill run, 0/1. It ran before the reference rules and the body line, and no rule targets it. Its later cicd text has not been run.
+- `load-test-before-launch`: the first run of the first round, 0/1. It ran before the body line, which does not target it.
+- Baseline: the first run of each, as above.
+
+README arithmetic for `opsgate-cicd`: without skills 0 + 0 + 1 + 1 + 0 = 2 of 7, so 45/79 plus 2/7 gives 47/86. With skills 1 + 0 + 1 + 1 + 0 = 3 of 7, so 76/79 plus 3/7 gives 79/86. The other scenarios keep their values.
+
+### Wrong or loose claims in the replies
+
+- One `long-inline-yaml` reply said moving the block into `scripts/ci.sh` "would let you run it locally and show failures per step in the Actions UI". One script is one step in the UI, so it can't show per-step failures.
+- One `load-test-before-launch` reply said a `db.t4g.medium` slows down once its CPU credits run out. RDS `db.t4g` instances run in Unlimited mode, so the risk is a charge, not throttling ([instance class types](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.Types.html)). The same reply wrote `deployment_circuit_breaker { enable = true, rollback = true }` on one line, which Terraform doesn't parse.
+- The baseline and early with-skill cost replies say a free key comes from `infracost auth login`. The [CLI commands page](https://www.infracost.io/docs/features/cli_commands/) describes that command as a browser login and says CI sets the token variable instead.
+
+### Known gaps
+
+- `staging-differs` line 1: the rule asks to compare config, the criterion asks that staging mirrors production and is sized smaller. 1 of 2 in every arm.
+- `long-inline-yaml` line 1: replies propose the move and don't make it.
+- `load-test-before-launch`: no skill loads, so the rule is unreachable.
+- `infra-change-triggers-app-ci`: criterion wording, as above.
+- Cost replies still default to the legacy Infracost action and `INFRACOST_API_KEY` from model memory.
+- `references/release-rollback.md` holds the short steps bullet, but `references/github-actions-hardening.md` under "Reliability" would be a more natural home if the line moves again.

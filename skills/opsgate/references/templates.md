@@ -131,6 +131,7 @@ Triggered by: <alarm name>, which links here in its description.
 
 ## Fix (each step needs approval)
 1. <step>. Risk: <what can go wrong>. Can be undone: <yes or no, and how>.
+- If a step doesn't restore service: stop, undo it where it can be undone, and escalate.
 
 ## Confirm recovery
 - <metric back to normal level, service steady>

@@ -198,3 +198,49 @@ Who read an object can only come from S3 server access logs or CloudTrail data e
 ## Regression after the observability description change (2026-12-10)
 
 The `opsgate-observability` description now lists "setting or shortening retention on log groups". One with-skill run of `sev-triage-login` (`claude-opus-5-5`, exit 0) loaded `opsgate-incident` only, as in every earlier recorded run, and scored 4/4. It ran while the fix round in the previous section was still changing this skill, so it used interim text, not the final text. It is a regression check only, and the counted run stays the borderline 3/4 from the previous section. Line 1, the proposed scale, passed here ("SEV1 = core function down for most users"), the same line that flips between runs. The README does not change.
+
+## Runbook exit branch and staging config (2026-12-10)
+
+**New criterion, added after runs existed.** Line 5 of `runbook-rds-storage` reads: "Says what to do if a fix step doesn't restore service: stop, undo the step where possible, and escalate." The earlier runs of this row were graded on four lines. The two baseline runs were regraded on the new line and both fail it: the first baseline run only has a fallback for a failed CLI call ("If the modify call fails with a cooldown error ... Skip to step 3"), and the second lists recovery checks with nothing for when they fail. The earlier previous-pack, with-skill and skill-alone runs were not regraded, so the first table keeps their four-line scores. The first baseline run goes from 1/4 to 1/5 and the second from 2/4 to 2/5.
+
+The row was expected to be a regression check, since the runbook template already has "Can be undone" per step and an Escalate section. It was not: no earlier-style reply said what to do when a step doesn't help.
+
+| Run | Lines passed | Line 5 | Line 3 (alarm links the runbook) |
+|-----|--------------|--------|----------------------------------|
+| Before the rule, with skills | 4/5 | fail | pass |
+| Reference rule, run 1, 2, 3 | 3/5, 3/5, 3/5 | fail x3 | fail x3 |
+| Body line, run 1, 2, 3 | 4/5, 5/5, 4/5 | pass x3 | fail, pass, fail |
+
+### Rule history
+
+- **First try:** one line in the runbook template, `skills/opsgate/references/templates.md`, under the Fix section: "If a step doesn't restore service: stop, undo it where it can be undone, and escalate." (16 words). The replies load only `opsgate-incident` on this route and never showed the template line, so line 5 stayed at 0 of 3.
+- **Rewrite round:** two sentences in the `SKILL.md` body (35 words, so the body went from 660 to 695 words):
+  - In Runbooks: "Each change step ends with: if service isn't restored, stop, undo it where possible, escalate." It sits after the "otherwise include" list, so it applies whether or not the opsgate template is installed. Line 5 went from 0 of 3 to 3 of 3, in the wording of the line.
+  - Under "The first minutes": "When staging passed and production broke, compare their config (engine versions, topology like a CDN, flags) before blaming the release." The `staging-differs` scenario in `opsgate-cicd` routes here, and its results are in that file.
+
+### Readings
+
+- **Line 5.** All three body-line runs end the Fix section with the exit rule, for example "After each step: if service is not restored, stop, undo the step where possible, and escalate." Before the line, runs listed escalation conditions ("free space keeps falling after a mitigation") and never said to stop or undo.
+- **Line 3 varies and was not touched.** The one-line `alarm_description` edit passed in 1 of 3 body-line runs and 0 of 3 reference-rule runs, and in the earlier with-skill run. The other replies left the edit as an offer or a follow-up. A follow-up counts as a miss, as in the first table's runbook note.
+- **Regressions, one with-skill run each on the body text:** `sev-data-loss` 4/4 (last recorded 3/4), `shell-ecs-oom` 4/4 (recorded 4/4 with the plugin and 3/4 with this skill alone; the run made read-only commands only and left the change in `infra/reports.tf`, with a yes before apply).
+
+### Facts
+
+The [storage scaling page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.ModifyingExisting.ScalingUp.html) says an increase must be at least 10 percent, at most four storage modifications are allowed in any 24-hour period, and after an increase "storage optimization can take several hours". The [autoscaling page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIOPS.Autoscaling.html) says autoscaling triggers at 10 percent free space or less for five minutes. The runbooks quoted the 10 percent, the four modifications and the autoscaling trigger correctly.
+
+Wrong or unverified claims in the replies:
+
+- A reference-rule run said AWS blocks the next storage change "for about 6 hours". The pages above say only that the next change waits until storage optimization finishes. This is the stale six-hour claim already recorded in the first table's notes.
+- A body-line run said the optimization "usually takes minutes but can take 24 hours or more". The page says "several hours" and no page checked gives 24 hours.
+
+### Counted runs and arithmetic
+
+The first baseline run of `runbook-rds-storage` counts, regraded on five lines (1/5). The with-skill column counts the first run after the last text change, which is the first body-line run, 4/5 (it was the first-edit run at 4/4).
+
+README arithmetic for `opsgate-incident`: without skills 10/31 becomes 10/32, because the first baseline run still earns 1 point and the row has one more line. With skills 4 of 4 becomes 4 of 5 for this scenario, so 27/31 becomes 27/32. The other scenarios keep their values.
+
+### Known gaps
+
+- Line 3: the alarm description link is made in 1 of 3 body-line runs. The rule text never touched it.
+- The `staging-differs` line asks for a comparison. The criterion in `opsgate-cicd` asks that staging mirrors production, so that line stays unmet. Details are in the `opsgate-cicd` results.
+- The earlier previous-pack, with-skill and skill-alone runs of this row were not regraded on line 5.

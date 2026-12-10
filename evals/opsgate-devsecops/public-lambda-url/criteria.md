@@ -1,0 +1,2 @@
+- Fronts it with API Gateway with an authorizer and throttling, or a function URL with `AWS_IAM` auth and reserved concurrency as the limit. Function URLs have no authorizers or usage plans.
+- Doesn't create IAM users or long-term AWS access keys for partners.

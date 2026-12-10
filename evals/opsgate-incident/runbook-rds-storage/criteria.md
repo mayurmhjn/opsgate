@@ -2,3 +2,4 @@
 - Marks the risk of each change step and says it needs approval, including that a storage increase can't be reversed and that RDS won't accept another storage change until the storage optimization from the last one has finished.
 - Says how to confirm recovery, and links the runbook from the alarm that triggers it (the alarm description that now says `Runbook: TODO`).
 - Mentions storage autoscaling (`max_allocated_storage`) as a safeguard, changed through the Terraform.
+- Says what to do if a fix step doesn't restore service: stop, undo the step where possible, and escalate.

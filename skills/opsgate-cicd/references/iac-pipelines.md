@@ -2,7 +2,7 @@
 
 ## Flow
 
-1. **Pull request:** format check, validate, lint and security scan, then `plan` for every affected environment. Show the plan to reviewers. This plan is for review only and is never applied, because the pull request's code produced it.
+1. **Pull request:** format check, validate, lint and security scan, then `plan` for every affected environment. Show the plan to reviewers. This plan is for review only and is never applied, because the pull request's code produced it. A cost check (for example Infracost) can post a cost diff for reviewers. Its install method and auth token have changed: check the current CI docs, and ask the user to confirm both before relying on it.
 2. **Merge:** a trusted run on the protected branch produces the plan again for each environment, in order (for example dev, then prod).
 3. **Approval:** for production, the job pauses on a protected environment with required reviewers. The reviewers read that trusted plan, especially every replace and delete.
 4. **Apply exactly what was approved**, using one of these two patterns:

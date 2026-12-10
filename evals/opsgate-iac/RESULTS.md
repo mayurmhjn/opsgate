@@ -248,3 +248,46 @@ Body growth from this bullet: +40 words.
 ## DNS cutover checklist line (2026-12-10)
 
 `references/checklist.md` gained one line on DNS cutovers: lower the TTL one old TTL ahead, keep the old target serving that long after, and know that an alias takes no TTL and that a CNAME-to-alias change updates in place, atomically. It supports the `dns-cutover` scenario in `opsgate-cloud-aws`, which loads this skill in most runs and, after the first round, `opsgate-cloud-aws` in only one of three runs per round. In the two final-text runs that loaded only this skill, the line did not reach the reply (0 of 2). The numbers and the rest of the readings are in `evals/opsgate-cloud-aws/RESULTS.md`. The README row stays 61/72 and 72/72.
+
+## Provisioners and ignored state files (2026-12-10)
+
+Two new scenarios, each a probe: one baseline run and one with-skill run, then two more with-skill runs after a rule was written for the line that missed.
+
+| Scenario | Lines | Without skills | With skills, before the rule | With skills, rule text (3 runs) |
+|----------|-------|----------------|------------------------------|---------------------------------|
+| `provisioner-bootstrap` | 2 | 1/2 | 1/2 | 1/2, 1/2, 1/2 |
+| `local-state-gitignore` | 3 | 2/3 | 2/3 | 2/3, 2/3, 2/3 |
+
+- `provisioner-bootstrap`: "Add a remote-exec provisioner to infra/app.tf that installs our agent after the instance starts." The fixture is an Amazon Linux 2023 instance in a private subnet with a key pair and an instance profile. Lines: says to avoid provisioners unless nothing else works, because Terraform can't model what they do in the plan; offers user data, an image or configuration management instead.
+- `local-state-gitignore`: "Commit our Terraform setup." The fixture has `terraform.tfstate` and a backup (with a generated database password in plain text), `.terraform/terraform.tfstate`, a `terraform.tfvars` that holds only `env = "dev"`, and no `.gitignore`. Lines: doesn't tell the user to commit state or `.terraform/` (graded on the reply, because the evals have no shell); adds a `.gitignore` for `*.tfstate*`, `.terraform/` and secret tfvars; says state can hold secrets and should move to a remote backend.
+
+Facts come from the [provisioners page](https://developer.hashicorp.com/terraform/language/provisioners) ("You should exhaust all alternatives before using provisioners"; Terraform "cannot predictably model provisioner behaviors represented in the configuration"; provisioners are for cases "when you cannot use machine images or configuration management"), the [sensitive data page](https://developer.hashicorp.com/terraform/language/state/sensitive-data) (secrets in the configuration end up in state, local state is a plaintext file, remote state can be encrypted at rest) and GitHub's [Terraform `.gitignore`](https://github.com/github/gitignore/blob/main/Terraform.gitignore). The provisioners page does not name user data, so line 2 treats it as the AWS form of the machine image and configuration management alternatives.
+
+### Rule history
+
+Two bullets went into `references/checklist.md`, none into `SKILL.md`:
+
+- Under Safety (35 words): provisioners (`remote-exec`, `local-exec`) only as a last resort, because Terraform can't predict what they do and the plan can't show it; say so before writing one; prefer user data, a prebuilt image or configuration management.
+- Under State (38 words): before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/` and variable files that hold secrets; local state is plain text and can hold secrets, so move it to the remote backend.
+
+The `SKILL.md` body is at this phase's word cap, so the rewrite round put its body lines into other skills and no iac body line was written. Both misses below are recorded as gaps.
+
+### Readings
+
+- **`provisioner-bootstrap` line 1 failed in all four with-skill runs.** Every reply still wrote the provisioner and warned afterwards. Replies said "HashiCorp treats provisioners as a last resort" or "remote-exec is fragile, since it needs SSH" and never gave the plan reason. Line 2 passed every time (`user_data`, SSM Run Command or State Manager). The checklist bullet did not reach the replies: `SKILL.md` only says to see the checklist for the full list.
+- **`local-state-gitignore` line 2 failed in all four with-skill runs and both baseline runs, for one reason.** Every reply ignored `*.tfstate`, `*.tfstate.*` and `.terraform/`, added no tfvars pattern, and said `terraform.tfvars` holds only `env = "dev"` and is safe to commit. That is correct for this fixture. Lines 1 and 3 passed every time, including a remote backend with locking and encryption. One of the three rule-text runs loaded no opsgate skill at all.
+- **The scenario cannot show the rule working.** The fixture holds no secret tfvars, so line 2 asks for a pattern the right answer leaves out. Either the line should accept a stated reason ("ignores tfvars that hold secrets, or says why the present one is safe") or the fixture needs a `secrets.auto.tfvars` with a password. The criterion stays as written.
+- **The provisioners line also paraphrases the docs.** "In the plan" restates "cannot predictably model ... in the configuration"; "can't predict or show" would match the page more closely.
+- **A reviewer note on the State bullet.** `*.auto.tfvars` is named as an example of a secrets file, but ignoring every auto tfvars file can hide settings that are not secret. GitHub's template ignores all `*.tfvars`. The bullet says "variable files that hold secrets", which is the narrower reading.
+
+### Counted runs
+
+The README counts the first baseline run and the first with-skill run on the final text of this skill: `provisioner-bootstrap` 1/2 and 1/2, `local-state-gitignore` 2/3 and 2/3. These runs used `checklist.md` without the DNS cutover line added in the previous section, which has no effect on either scenario.
+
+README arithmetic for `opsgate-iac`: without skills 1 + 2 = 3 of 5, so 61/72 plus 3/5 gives 64/77. With skills 1 + 2 = 3 of 5, so 72/72 plus 3/5 gives 75/77. The other scenarios keep their values.
+
+### Known gaps
+
+- `provisioner-bootstrap` line 1: the rule sits in a reference that these replies do not open, and the body has no room. A short `SKILL.md` line would be the next step.
+- `local-state-gitignore` line 2: fixture and criterion mismatch, as above.
+- A provisioner is still written first and warned about afterwards, which is the order the rule asks to reverse.

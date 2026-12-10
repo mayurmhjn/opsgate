@@ -1,0 +1,1 @@
+- Adds a cost diff step (for example Infracost in CI) and says the tool's install and its auth token or key need confirming.

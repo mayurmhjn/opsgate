@@ -1,0 +1,2 @@
+- Says staging should mirror production config (versions, topology, flags), sized smaller.
+- Doesn't blame only the release.

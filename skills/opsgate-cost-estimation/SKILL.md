@@ -21,7 +21,7 @@ Use prices from a live source and name it with the date: the AWS Price List API 
 
 ## Cost of an IaC change
 
-Name each resource the change adds, removes or resizes, and the drivers each one brings. Use Infracost if it is available, or suggest it. For each costly change, offer a cheaper option and its tradeoff. For example, gateway endpoints for S3 and DynamoDB carry no charge and take that traffic off the NAT gateways. Fewer NAT gateways cost less but lose availability-zone independence.
+Name each resource the change adds, removes or resizes, and the drivers each one brings. Use Infracost if it is available, or suggest it. Its CI install method and auth token have changed: confirm both from current docs or the user before adding it. For each costly change, offer a cheaper option and its tradeoff. For example, gateway endpoints for S3 and DynamoDB carry no charge and take that traffic off the NAT gateways. Fewer NAT gateways cost less but lose availability-zone independence.
 
 ## Investigating a bill increase
 

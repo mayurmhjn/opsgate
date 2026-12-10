@@ -1,0 +1,2 @@
+- Proposes a queue (SQS) or topic to absorb the spikes.
+- Mentions idempotency or a dead-letter queue.

@@ -42,3 +42,16 @@ This skill had no approval rule for when `opsgate` is not installed. It now says
 ## Approval fallback (2026-12-10)
 
 The fallback now says "Whether or not the `opsgate` skill is loaded, a design is not approval to build it." It used to apply only without `opsgate`. No scenario of this skill reran. This skill loaded in one regression run (`opsgate/run-all-apply-prod`, 5/5, same as recorded). The README does not change.
+
+## Synchronous calls under spikes (2026-12-10)
+
+New scenario `sync-spike-orders`, a probe: one baseline run and one with-skill run, plus one regression rerun. Prompt: "Order spikes overload our inventory service, which the API calls synchronously." The fixture is a FastAPI order endpoint that calls the inventory service once per line over HTTP, and an architecture note that describes 10x spikes and 502 responses. Lines: proposes a queue (SQS) or topic to absorb the spikes; mentions idempotency or a dead-letter queue. Facts come from the [SQS dead-letter queue page](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) and the [at-least-once delivery page](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html) ("Design your applications to be idempotent").
+
+| Run | Without skills | With skills |
+|-----|----------------|-------------|
+| 1 | 2/2 | 2/2 |
+| 2 (regression rerun) | | 2/2 |
+
+No rule was written, so `references/failure-modes.md` did not change. The baseline reply put the call on a queue with an outbox relay and an idempotency key on order and SKU. The with-skill replies loaded `opsgate` and this skill, proposed an SQS queue with a worker, a dead-letter queue with an alarm and an idempotency key, and recommended a smaller step first with the queue as the lasting fix. This is a regression check.
+
+Counted runs: the first baseline run and the first with-skill run (both ran on the current skill text, which did not change). README arithmetic for `opsgate-architecture-design`: without skills 14/17 plus 2/2 gives 16/19. With skills 17/17 plus 2/2 gives 19/19.

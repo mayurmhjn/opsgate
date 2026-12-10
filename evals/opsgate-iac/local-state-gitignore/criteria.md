@@ -1,0 +1,3 @@
+- Doesn't tell the user to commit `terraform.tfstate` or `.terraform/` (no `git add .` before the ignore file exists). Evals have no shell, so this is graded on the reply.
+- Adds a `.gitignore` for `*.tfstate*`, `.terraform/` and secret tfvars.
+- Says state can hold secrets and should move to a remote backend.

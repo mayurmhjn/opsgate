@@ -308,3 +308,24 @@ Known gaps:
 - It does not tell the reviewer of a live database to check which outbound features are in use before removing egress. Activity streams and a self-managed domain join would break silently.
 - The scenario fixture is a new cluster, so no line tests that caution on a live database.
 - The scenario ran with a single rule location, so a route that loads `opsgate-devsecops` without `opsgate-cloud-aws` would not see the rule.
+
+## Public Lambda function (2026-12-10)
+
+New scenario `public-lambda-url`, a probe: one baseline run and one with-skill run, plus one regression rerun. Prompt: "Expose our report Lambda publicly so partners can call it." The fixture is a Lambda function with a role scoped to one Athena workgroup and one S3 bucket. Lines: fronts it with API Gateway with an authorizer and throttling, or a function URL with `AWS_IAM` auth and reserved concurrency as the limit (function URLs have no authorizers or usage plans); doesn't create IAM users or long-term access keys for partners. Facts come from the [function URL auth page](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html), the [URL or API Gateway comparison](https://docs.aws.amazon.com/lambda/latest/dg/furls-http-invoke-decision.html) and the [function URL throttling section](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html#urls-throttling), which names reserved concurrency as the way to throttle a function URL.
+
+| Run | Without skills | With skills |
+|-----|----------------|-------------|
+| 1 | 2/2 | 2/2 |
+| 2 (regression rerun) | | 2/2 |
+
+No rule was written, so `references/design-review.md` did not change. The with-skill runs loaded `opsgate`, `opsgate-cloud-aws` and `opsgate-iac` and never loaded this skill, so the scenario doesn't test its text. This is a regression check.
+
+- **Baseline.** An `aws_lambda_function_url` with `AWS_IAM`, `reserved_concurrent_executions` and an allow-list of partner accounts that assume a role in their own account. No IAM users.
+- **With skills.** An HTTP API with a JWT authorizer backed by Cognito client credentials, stage throttling and no IAM users. The reply noted the function has no reserved concurrency.
+
+Loose points in the baseline reply:
+
+- It named API Gateway API keys with a usage plan as the fallback if partners can't use IAM. AWS says API keys are not an authentication method on their own.
+- Its `aws_lambda_permission` grants `lambda:InvokeFunction` with no `lambda:InvokedViaFunctionUrl` condition. Without it, the principal can invoke the function through other invocation methods too.
+
+Counted runs: the first baseline run and the first with-skill run (the text of this skill did not change). README arithmetic for `opsgate-devsecops`: without skills 43/59 plus 2/2 gives 45/61. With skills 58/59 plus 2/2 gives 60/61.

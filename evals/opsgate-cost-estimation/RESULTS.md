@@ -96,3 +96,11 @@ The fallback now says "Whether or not the `opsgate` skill is loaded, follow the 
 ## Infracost wording (2026-12-10)
 
 `SKILL.md` now points to Infracost without naming a command that no longer exists. No counted rerun needed: no criterion depends on the changed text.
+
+## Infracost install and token (2026-12-10)
+
+`SKILL.md` gained one sentence in "Cost of an IaC change" (20 words): Infracost's CI install method and auth token have changed, so confirm both from current docs or the user before adding it. The [Infracost GitHub Actions page](https://www.infracost.io/docs/integrations/github_actions/) now runs a CI container image with a repository secret named `INFRACOST_CLI_AUTHENTICATION_TOKEN` and calls the GitHub App the recommended path, and the [actions repository](https://github.com/infracost/actions) marks the `setup` action legacy. The sentence names no version, command or token, so it stays true when those change.
+
+The scenario that exercises it, `tf-pr-cost-check`, lives in `evals/opsgate-cicd/`, because a user asks for the check in a pipeline. Before the sentence the with-skill run loaded only this skill and said a free key comes from `infracost auth login` as fact (0/1, and 0/1 in the baseline). After it, all three runs load this skill and `opsgate-cicd` together, and each says the install method and token have changed and need confirming (1/1 each). The replies still write the legacy action and `INFRACOST_API_KEY` from memory, flagged as unconfirmed. The scores and the counting are in the `opsgate-cicd` results.
+
+No scenario of this skill was run again, so the README row stays 23/40 and 40/40. The body grew by 20 words in this phase.

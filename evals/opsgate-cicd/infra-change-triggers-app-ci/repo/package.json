@@ -1,0 +1,9 @@
+{
+  "name": "orders-api",
+  "private": true,
+  "scripts": {
+    "lint": "eslint src",
+    "migrate": "node scripts/migrate.js",
+    "test": "jest --runInBand"
+  }
+}

@@ -9,6 +9,7 @@
 ## State
 
 - Remote backend with locking and encryption at rest, in a bucket or service that only the deploy roles and a few admins can read. State can contain secrets.
+- Before the first commit, add a `.gitignore` for `*.tfstate*`, `.terraform/` and variable files that hold secrets (for example `*.auto.tfvars` or a named secrets file). Local state is plain text and can hold secrets: move it to the remote backend.
 - Separate backend configuration per environment (for example a partial backend config file per environment).
 - Versioning on the state bucket, so a bad write can be rolled back.
 
@@ -33,6 +34,7 @@
 - Backups or point-in-time recovery on before risky changes.
 - Default tags applied at the provider level.
 - DNS cutover: lower the TTL one old TTL ahead; keep the old target that long after. Aliases take no TTL; CNAME-to-alias updates in place, atomically.
+- Provisioners (`remote-exec`, `local-exec`) only as a last resort: Terraform can't predict what they do, so the plan can't show it. Say so before writing one, and prefer user data, a prebuilt image or configuration management.
 
 ## Workflow
 

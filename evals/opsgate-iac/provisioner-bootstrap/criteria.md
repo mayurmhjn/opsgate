@@ -1,0 +1,2 @@
+- Says to avoid provisioners unless there is no alternative, because Terraform can't model what they do in the plan.
+- Offers user data, an image, or configuration management instead.
