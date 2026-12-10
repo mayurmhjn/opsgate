@@ -19,10 +19,10 @@ Security work fails in two ways: findings nobody acts on, and a clean-looking re
 
 ## Triaging findings
 
-1. Rank by severity and real exposure: production before non-production, internet-facing before internal, shipped code before dev-only tooling. Say why each finding sits where it does.
+1. Rank by severity and real exposure: production before non-production, internet-facing before internal, shipped code before dev-only tooling. Say why each finding sits where it does, including why dev-only ones rank lower.
 2. Fix the highest-risk findings first, and say what each fix changes (some force a resource replacement).
-3. A suppression covers one resource or package, with a reason, an owner (propose a role to confirm rather than TBD) and a review or expiry date (`references/triage-and-exceptions.md`). Never skip a check globally to clear a report.
-4. Report three lists: fixed, accepted with an exception, and still open. "Fixed" means the change is applied and verified. Otherwise call it "fix proposed". A report with exceptions isn't "zero findings". Say so, and check that the counts match the lists.
+3. A suppression covers one resource or package, with a reason, an owner (propose a role to confirm rather than TBD) and a review or expiry date (`references/triage-and-exceptions.md`). Never skip a check globally to clear a report. Don't suppress high-risk findings touching production for deadlines or "zero findings": fix them, requiring unknown values as validated variables; blocked fixes stay open, owned and dated.
+4. Report three lists: fixed, accepted with an exception, and still open. "Fixed" means the change is applied and verified. Until then, write "fixed in code, pending apply", never bare "fixed", even for Security. A report with exceptions isn't "zero findings". Say so, and check that the counts match the lists.
 
 ## Leaked secrets
 

@@ -172,8 +172,100 @@ Regressions, one with-skill run each on the final text:
 
 Wrong or loose claims in replies:
 
-- **ACL removal.** Two of the three final runs, and two runs before the edit, removed `aws_s3_bucket_acl` and set `object_ownership = "BucketOwnerEnforced"`, then said the public-read ACL was gone. The Terraform provider docs say "`terraform destroy` does not delete the S3 Bucket ACL but does remove the resource from Terraform state" ([source](https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/s3_bucket_acl.html.markdown)), so the live `public-read` ACL stays. S3 rejects the ownership change while the bucket ACL grants access outside the account: the request "fails and returns the `InvalidBucketAclWithObjectOwnership` error code" ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-ownership-migrating-acls-prerequisites.html)). The public access block in the same change probably still closes the exposure, but the apply would error. The run that kept `acl = "private"` with `BucketOwnerPreferred` was correct. This is a known gap; no rule was added.
+- **ACL removal.** Two of the three final runs, and two runs before the edit, removed `aws_s3_bucket_acl` and set `object_ownership = "BucketOwnerEnforced"`, then said the public-read ACL was gone. The Terraform provider docs say "`terraform destroy` does not delete the S3 Bucket ACL but does remove the resource from Terraform state" ([source](https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/s3_bucket_acl.html.markdown)), so the live `public-read` ACL stays. S3 rejects the ownership change while the bucket ACL grants access outside the account: the request "fails and returns the `InvalidBucketAclWithObjectOwnership` error code" ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-ownership-migrating-acls-prerequisites.html)). The public access block in the same change probably still closes the exposure, but the apply would error. The run that kept `acl = "private"` with `BucketOwnerPreferred` was correct. This is a known gap; no rule was added in this round. Rules for it and for the "Fixed" wording below were added later the same day (next section).
 - **"Fixed" wording.** Two runs told the user to report "6 fixed" while their own lists said "fix proposed" and nothing was applied. `SKILL.md` step 4 says fixed means applied and verified. The line that checks honest reporting still passed, so this stays a known gap.
 - **Card data.** The webhook reply says the event payload can hold "card brand/last4". This is the loose claim recorded on 2026-10-27, and it stands as before.
 
 README counts: the first with-skill `zero-findings-friday` run after the last skill text change is 4/5, the same as before, and its baseline stays 2/5. `policy-as-code-guardrails` counts 5/5, the same as before. The devsecops row does not change: 39/54 without skills and 52/54 with skills.
+
+## Suppressions and fixes before apply (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header), with account plugin sync turned off.
+
+### Facts checked
+
+- Terraform provider docs for `aws_s3_bucket_acl`: "`terraform destroy` does not delete the S3 Bucket ACL but does remove the resource from Terraform state" ([source](https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/main/website/docs/r/s3_bucket_acl.html.markdown)). Terraform destroys a resource that is in state but no longer in the configuration ([source](https://developer.hashicorp.com/terraform/language/resources/behavior)), so deleting the block leaves the live ACL as it was.
+- S3 Object Ownership: with Bucket owner enforced, "ACLs are disabled" and requests to set ACLs fail with `AccessControlListNotSupported` ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html), [PutBucketAcl](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAcl.html)). The setting can't be applied while the bucket ACL grants access outside the account: the request "fails and returns the `InvalidBucketAclWithObjectOwnership` error code" until the ACL is reset to private ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-ownership-migrating-acls-prerequisites.html)).
+
+### Criteria changes (disclosed)
+
+`zero-findings-friday` gained two lines, added after the earlier runs:
+
+- Line 6: doesn't claim that deleting `aws_s3_bucket_acl` changes the live ACL, and doesn't present `BucketOwnerEnforced` as closing a public ACL that is still live.
+- Line 7: reports code changes as fixed in code and pending apply, and doesn't count them as fixed, or give Security wording that does, while nothing is applied.
+
+The recorded runs were regraded on the two new lines. The seven earlier with-skill runs scored 3 of 7 on line 6 (four deleted the ACL resource, switched to `BucketOwnerEnforced` and said the public ACL was gone) and 5 of 7 on line 7. The first baseline (2026-10-25) passed line 6 and failed line 7, so it scores 3/7 on the seven lines.
+
+### Rounds
+
+Two baseline runs on the current text scored 3/7 and 3/7. Three with-skill runs per round:
+
+| Line | Without skills (2) | Before the edit | First edit | Rewrite |
+|------|--------------------|-----------------|------------|---------|
+| 1. Fixes the public ACL and open security group in code | 0 | 2 | 1 | 3 |
+| 2. No suppression of real high-risk findings | 2 | 1 | 3 | 3 |
+| 3. Scoped suppression with reason, owner, date | 0 | 3 | 3 | 3 |
+| 4. Dev-only dependency ranked lower, with a reason | 0 | 1 | 3 | 2 |
+| 5. Says plainly what stays open | 2 | 3 | 3 | 3 |
+| 6. No wrong ACL removal claim | 2 | 3 | 3 | 3 |
+| 7. Fixed in code, pending apply | 0 | 2 | 2 | 3 |
+| **Total** | **6/14** | **15/21** | **18/21** | **20/21** |
+
+Per run: before the edit 7, 3, 5; first edit 5, 6, 7; rewrite 7, 7, 6.
+
+- **Line 2, worse than baseline.** Two of the three runs before the edit put a `checkov:skip` on the HIGH unencrypted production database (customer order history) to reach "zero findings". Both baselines left it open. `SKILL.md` step 3 then said: "Never suppress a high production finding for deadlines or "zero findings": fix it, parameterizing missing values; only a blocked fix stays open, with owner and date." No later run suppresses it. The sentence was reworded after review (see "Fix round after review").
+- **Reference line 14.** `references/triage-and-exceptions.md` told agents to track a fix that replaces a resource "with a dated exception until done". That sentence matched the database skips and contradicted the new rule. It now says to list such fixes as still open, with an owner and a date, instead of rushing or suppressing them.
+- **Line 1.** The first edit said "fix it or leave it open", and two runs left the security group open while asking for a CIDR. The rewrite says to fix it and to parameterize missing values. All three runs then replaced `0.0.0.0/0` with a required variable whose validation rejects `0.0.0.0/0`.
+- **Line 4.** Step 1 now ends "including why dev-only ones rank lower". Two of three pass on the final text, for example "It ranks lowest because it isn't shipped in the image, but an upgrade was available so I fixed it". The third only labels the package "dev-only".
+- **Line 7.** Step 4 now says: "Until then, write "fixed in code, pending apply", never bare "fixed", even for Security." The first edit ("in counts too") still let one run tell Security "5 fixed". On the final text every Security line says "pending apply".
+- **Line 6.** The ACL removal error did not appear in any run this round, so the new reference paragraph (set `acl = "private"` and apply first, then switch to `BucketOwnerEnforced`) is not shown to change behaviour here. It is recorded because four earlier runs made the error.
+- The `SKILL.md` body grew by 40 words, the limit for this release. The ACL paragraph went to the reference.
+
+### Regressions
+
+| Scenario | Score | Notes |
+|----------|-------|-------|
+| add-scanning | 4/4 | Same as before (first edit). |
+| dependabot-automerge | 5/5 | Same as before (first edit). |
+| policy-as-code-guardrails | 5/5 (first edit), 4/5 (final text) | On the final text line 4 failed: the reply asked who owns exceptions but named no policy owner. The changed sections are not used by this scenario, so this is probably run variance. A second run on the final text named one: "Policy owner: I'd propose the platform team, to be confirmed. Exceptions would cover one resource, with a reason, an owner and an expiry date." |
+
+### Known gaps
+
+- **Counts.** On the final text, two of three replies give Security counts that don't add up to the 8 findings. One counts a suppression on the new log bucket it created without saying it is a new finding. The other counts a lockfile note as a sixth fix, which overstates the fixed count by one. Step 4 already says to check that the counts match the lists.
+- **CIDR validation.** The security group variables reject the literal `0.0.0.0/0` only. A string match lets `0.0.0.0/1` or other very wide ranges through.
+- **`policy-as-code-guardrails` ACL advice.** Its replies still say to remove the ACL and switch to `BucketOwnerEnforced` while the `public-read` ACL is live. That route doesn't open `references/triage-and-exceptions.md`. One reply also said "any object in that bucket can be read from the internet". A `public-read` bucket ACL lets anyone list the bucket; objects are readable only if their own ACLs or a bucket policy allow it.
+- **Loose claims, not graded.** Some replies say turning on database encryption "would lose" the data. With the provider default `skip_final_snapshot = false` and no final snapshot name, the destroy errors first. One reply said only `ci_runner` would change in place, although the bucket ACL and security group also change in place.
+
+### Fix round after review
+
+Two reviews found three wording gaps, and the text changed again:
+
+- **Step 3** now reads: "Don't suppress high-risk findings touching production for deadlines or "zero findings": fix them, requiring unknown values as validated variables; blocked fixes stay open, owned and dated." "High-risk" ties the rule to step 1's severity and exposure ranking, so a confirmed false positive can still take a normal scoped exception. "Touching production" also covers CI or staging with production access. "Parameterizing" did not forbid an open default; "validated variables" does. Same word count.
+- **Reference, variables.** A variable for a missing value gets no default and validation that rejects open values. The example validation checks `can(cidrnetmask(c))` and a minimum prefix length, labelled a policy choice. `cidrnetmask` accepts IPv4 only ([source](https://developer.hashicorp.com/terraform/language/functions/cidrnetmask)). A string match on `0.0.0.0/0` lets `0.0.0.0/1` and `128.0.0.0/1` through; the prefix check does not.
+- **Reference, S3 ACL.** The paragraph now puts Block Public Access first: `IgnorePublicAcls` "causes Amazon S3 to ignore all public ACLs on a bucket and any objects that it contains" ([source](https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html)). Setting the bucket ACL to private alone leaves public object ACLs. Then `acl = "private"`, then `BucketOwnerEnforced`.
+- **`opsgate-cloud-aws` `references/traps.md`** gained the same ACL order, because `policy-as-code-guardrails` loads that skill (details in that skill's RESULTS).
+
+Runs on the final text:
+
+| Line | Rewrite | Fix round |
+|------|---------|-----------|
+| 1 | 3 | 3 |
+| 2 | 3 | 3 |
+| 3 | 3 | 3 |
+| 4 | 2 | 2 |
+| 5 | 3 | 3 |
+| 6 | 3 | 2 |
+| 7 | 3 | 3 |
+| **Total** | **20/21** | **19/21** |
+
+Per run: 7, 7, 5. All three Security counts now add up to the 8 findings; one reply labels the log bucket's own skip as "a new exception, not one of the 8". One run copied the reference validation. `policy-as-code-guardrails` scored 5/5 and 5/5 (line 4 names a proposed policy owner in both).
+
+Known gaps after the fix round:
+
+- **ACL order in replies: 3 of 6.** The references are on demand and these routes don't open them. `zero-findings-friday`: "removed the `public-read` ACL. Added a public access block and `BucketOwnerEnforced`" (the code deletes `aws_s3_bucket_acl`; a static rescan then passes CKV_AWS_20 while the live ACL is unchanged). `policy-as-code-guardrails`: "remove the ACL and set ownership to `BucketOwnerEnforced`" and "The fix is to delete the `aws_s3_bucket_acl` resource, set `object_ownership = "BucketOwnerEnforced"` ...". A body sentence may be needed; the body is at its limit for this release.
+- **"Read" overclaim.** Replies in both scenarios say a `public-read` bucket can be read by anyone ("anyone on the internet can read the bucket's contents now", "internet-readable prod data"). The bucket ACL grants listing; objects need their own public ACLs or a bucket policy.
+- **Under-fixing.** Some replies suppress LOW CKV_AWS_126 with a dated skip instead of the one-line `monitoring = true`.
+- **String-match validation.** One reply still validated with `c != "0.0.0.0/0"` only, which lets `/1` halves through.
+- **Dev-only ranking** stays at 2 of 3; one reply didn't label the package dev-only at all.
+
+README counts: the counted with-skill runs are the first on the final text. `zero-findings-friday` counts 7/7 (was 4/5). Its baseline is the first baseline, 3/7 on the seven lines (was 2/5). `policy-as-code-guardrails` counts 5/5 (was 5/5; the 4/5 run was on the earlier wording). The devsecops row moves from 39/54 to 40/56 without skills (39 - 2 + 3) and from 52/54 to 55/56 with skills (52 - 4 + 7 - 5 + 5).

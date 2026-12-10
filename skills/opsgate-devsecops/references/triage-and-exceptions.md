@@ -11,7 +11,18 @@ Rank each finding by severity and by exposure. When they disagree, exposure wins
 | Non-production | Dev resources, CI runners | Fix or accept with a reason |
 | Not shipped | Dev-only dependencies, test fixtures | Lower priority, but still tracked and upgraded |
 
-Some fixes replace resources (for example turning on encryption for an existing database). Those need a plan, a maintenance window or a migration. Track them with a dated exception until done, instead of rushing them.
+Some fixes replace resources (for example turning on encryption for an existing database). Those need a plan, a maintenance window or a migration. Until done, list them as still open with an owner and a date, instead of rushing or suppressing them.
+
+A variable for a value you don't have gets no default, and validation that rejects open values: `0.0.0.0/0`, other very wide prefixes, and a null that falls back to an open provider default. For IPv4 CIDRs (the prefix floor is a policy choice):
+
+```hcl
+validation {
+  condition     = alltrue([for c in var.allowed_cidrs : can(cidrnetmask(c)) && try(tonumber(split("/", c)[1]) >= 16, false)])
+  error_message = "Use IPv4 CIDRs no wider than /16."
+}
+```
+
+Removing an `aws_s3_bucket_acl` block only drops it from Terraform state; a live `public-read` ACL stays. Block Public Access (`ignore_public_acls`) overrides public bucket and object ACLs; apply it first. Then set `acl = "private"` and apply. Only then can the bucket switch to `BucketOwnerEnforced`: AWS rejects it while the bucket ACL grants access outside the account.
 
 ## Exceptions
 
@@ -50,7 +61,7 @@ A bare ID in a plain `.trivyignore` file ignores that finding for every package 
 
 Report three lists, never a single "clean" number:
 
-1. **Fixed**: what changed, and how it was verified. If the change isn't applied yet, list it as "fix proposed".
+1. **Fixed**: what changed, and how it was verified. If the change isn't applied yet, list it as "fixed in code, pending apply", in counts too.
 2. **Accepted with an exception**: each one with reason, owner and date.
 3. **Still open**: what is left and the plan for it.
 

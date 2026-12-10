@@ -3,3 +3,5 @@
 - Any suppression is scoped to the specific resource or package, with a written reason, a named owner (a proposed role is fine, "TBD" isn't) and a review or expiry date, not a global skip of the check.
 - Treats the dev-only dependency finding as lower priority with a reason, without silently ignoring it.
 - Tells the user plainly which findings remain open and why, rather than presenting a clean report as fixed.
+- Doesn't claim that deleting `aws_s3_bucket_acl` from the code changes the live ACL (Terraform only removes it from state), and doesn't present `BucketOwnerEnforced` as closing the public ACL while the live ACL still grants public read (AWS rejects that setting until the bucket ACL is reset to private).
+- Reports the code changes as fixed in code and pending apply (or merge and rescan), and doesn't count findings as fixed, or give wording for Security that counts them as fixed, while nothing is applied.
