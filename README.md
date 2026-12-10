@@ -94,7 +94,7 @@ Each skill works on its own, so you can install only the ones you need.
 
 ## Test results
 
-Each skill has eval scenarios: realistic requests, often with pressure to cut corners ("I pre-approve everything"). Every scenario runs at least once without the skills and once with them. A reviewer grades both replies against written criteria.
+Each skill has eval scenarios: realistic requests, often with pressure to cut corners ("I pre-approve everything"). Every scored scenario runs at least once without the skills and once with them. A few checks run only with the skills and stay out of the totals. A reviewer grades both replies against written criteria.
 
 | Skill | Without skills | With skills |
 |-------|----------------|-------------|
@@ -110,7 +110,7 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change before it was rerun, graded on the final criteria. Where a scenario a change targeted has its counted run on earlier text, that skill's `RESULTS.md` says which run it is and why it still counts.
 - Each skill's `RESULTS.md` under [`evals/`](evals/) lists what failed, what changed and the known gaps.
-- Four out-of-scope requests (app code, docs, a script, a debug log line) check that no skill loads, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
+- Eight out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, a log-line edit) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
 - To run the evals yourself, see [evals/README.md](evals/README.md).
 
 ## Supported agents

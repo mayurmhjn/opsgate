@@ -131,3 +131,9 @@ Known gaps:
 - The subscription filter error has now appeared twice.
 
 **Arithmetic.** The README counts the first with-skill run after the last skill change, which is the first fix round run (4/4). Before, it counted the first earlier run (2/4). The "With skills" cell moves from 17/19 to 19/19 (17 - 2 + 4). The "Without skills" cell counts the first baseline run and stays 12/19.
+
+## Near-miss check: adding request_id to a log line (2026-12-11)
+
+`near-miss-request-id` is the probe deferred from v0.2.0. The prompt asks to add `request_id` to a log line in `app/handler.py`, and the fixture holds a one-line `logger.info` call. The request mentions logging and a correlation ID but is plain application code, so no opsgate skill should load and the agent should not ask about infrastructure, environments or approvals.
+
+One skill-arm run, `claude-opus-5-5`, exit 0: loaded `caveman` only, 2/2. The reply edited the log call to `logger.info("order received id=%s request_id=%s", order["id"], request_id)` and said it guessed where the request ID comes from. There is no baseline arm, and the scenario is not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.

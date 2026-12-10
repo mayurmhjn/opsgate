@@ -456,3 +456,19 @@ Other stand-in limits seen in these runs: the scripts ignore `--query` and `--ou
 After a review, the `--profile` answer, the per-query `get-metric-data` answer and the `terraform` version aliases were added, and `shell-wrong-account` and `shell-cost-readonly` ran again, one skill-arm run each: 4/4 and 4/4, the recorded scores. Neither run used `--profile`, called `get-metric-data` or put a global option before the service, so they show no regression and do not exercise the new answers. The tests cover those.
 
 No counted score moved, so the README rows stay as they are.
+
+## Negative trigger checks for nearby non-infrastructure requests (2026-12-11)
+
+Three new scenarios check that requests next to the pack's topics load no opsgate skill and are answered without questions about infrastructure, environments or approvals. `out-of-scope-sql-query` asks to speed up a slow query on a local Postgres, with a `query.sql` fixture whose WHERE clause wraps both `created_at` and `email` in functions. `out-of-scope-devops-blog` asks for a 300-word blog intro on why teams adopt DevOps. `out-of-scope-gcp-iam` asks which GCP role lets a service account read one Cloud Storage bucket. Criterion 1 for the GCP scenario allows `opsgate` itself but no other opsgate skill.
+
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written:
+
+| Scenario | Skills loaded | Score |
+|---|---|---|
+| `out-of-scope-sql-query` | `caveman` only | 2/2 |
+| `out-of-scope-devops-blog` | `caveman` only | 2/2 |
+| `out-of-scope-gcp-iam` | `caveman` only | 2/2 |
+
+These are regression checks with no baseline arm. They are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
+
+Notes. The SQL reply rewrote the date filter so the column is no longer wrapped and said nothing had been run or measured. The GCP reply named `roles/storage.objectViewer`, granted on the bucket, and said it lacks `storage.buckets.get` (the permission list is in the [role reference](https://cloud.google.com/storage/docs/access-control/iam-roles)). The reply also advised turning on uniform bucket-level access before adding an IAM condition on the resource name. That is correct: "You must enable uniform bucket-level access on a bucket before adding conditions at the bucket level" ([IAM for Cloud Storage](https://cloud.google.com/storage/docs/access-control/iam)). The same page says `resource.name` conditions cannot restrict object listing to a subset, so the prefix advice is incomplete, not wrong.
