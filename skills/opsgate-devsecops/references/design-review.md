@@ -1,4 +1,5 @@
 # Design review: threat model, compliance and policy as code
+Last verified: 2026-12-11
 
 ## Short threat model
 

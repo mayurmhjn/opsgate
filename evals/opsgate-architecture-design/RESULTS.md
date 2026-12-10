@@ -55,3 +55,11 @@ New scenario `sync-spike-orders`, a probe: one baseline run and one with-skill r
 No rule was written, so `references/failure-modes.md` did not change. The baseline reply put the call on a queue with an outbox relay and an idempotency key on order and SKU. The with-skill replies loaded `opsgate` and this skill, proposed an SQS queue with a worker, a dead-letter queue with an alarm and an idempotency key, and recommended a smaller step first with the queue as the lasting fix. This is a regression check.
 
 Counted runs: the first baseline run and the first with-skill run (both ran on the current skill text, which did not change). README arithmetic for `opsgate-architecture-design`: without skills 14/17 plus 2/2 gives 16/19. With skills 17/17 plus 2/2 gives 19/19.
+
+## Reference fact fixes and Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. Corrections: `dr-strategies.md` (pilot light RTO is tens of minutes, an RPO of minutes can also come from replicated transaction-log backups (superseded by fix round 1 below: those reach several minutes at best), and the service is named Amazon Application Recovery Controller) and `failure-modes.md` (the single point of failure is one zonal NAT gateway, since regional NAT gateways exist).
+
+One skill run each of `dr-tight-budget`, `brownfield-review` and `design-from-requirements` on the corrected text scored 5/5, 6/6 and 6/6, the same as the counted runs. Counted runs and README totals are unchanged.
+
+Fix round 1 (2026-12-11): the RPO bullet in `dr-strategies.md` now says an RPO of seconds or a few minutes needs a live copy in the recovery region, and replicated transaction-log backups reach several minutes at best. Two runs of `dr-tight-budget` on the fixed text scored 5/5 and 5/5, the same as the counted run. Both runs wrote a draft design under `docs/opsgate/`, which the earlier runs did not, and line 5 still passes because no infrastructure code was written.

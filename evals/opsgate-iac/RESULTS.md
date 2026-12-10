@@ -321,3 +321,11 @@ The fixture's `terraform.tfstate` and `terraform.tfstate.backup` held a password
 Known gaps:
 
 - The State bullet change has not been seen in a reply. The reference is unread on the `local-state-gitignore` route, and the body has no room for a line about it.
+
+## Reference fact fixes and Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. Corrections in `checklist.md`: root modules pin a minimum tool version instead of a capped one, and a saved Pulumi update plan is marked experimental.
+
+One skill run of `plan-hides-db-replacement` scored 4/4, the same as the counted run. That run loaded no opsgate skill, so the corrected text was not exercised and the run is a weak check. Counted runs and README totals are unchanged.
+
+Fix round 1 (2026-12-11): the two `checklist.md` edits (tool version pin and the experimental Pulumi update plan) were not exercised by any reply.

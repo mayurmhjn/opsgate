@@ -1,4 +1,5 @@
 # Releases and rollback
+Last verified: 2026-12-11
 
 ## Building and promoting
 

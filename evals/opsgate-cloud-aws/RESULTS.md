@@ -581,3 +581,11 @@ Known gaps:
 - Line 2 drops the "can't be turned off" half in 2 of 3 runs on the final text.
 - The older-objects fact reaches 1 of 3 replies.
 - `dns-cutover` still repeats the replace claim, and routes to `opsgate-iac` only in half the runs.
+
+## Reference fact fixes and Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. Corrections: `baseline.md` and `traps.md` now say S3 encrypts all new objects and that only objects written before default encryption can be unencrypted, `traps.md` drops the archived OIDC debugger action, and encrypting an existing RDS instance can also use a blue/green deployment.
+
+One skill run each of `s3-cloudfront-review`, `vpc-overlap` and `iam-policy-lambda` on the corrected text scored 5/5, 4/4 and 6/6, the same as the counted runs. Counted runs and README totals are unchanged.
+
+Fix round 1 (2026-12-11): `traps.md` again says not to report a bucket as unencrypted because the code sets no encryption, and adds that objects uploaded before S3 turned on default encryption into a bucket that had none can still be unencrypted, which S3 Inventory shows. Two runs of `s3-cloudfront-review` on the fixed text scored 5/5 and 5/5, the same as the counted run. The RDS blue/green addition in `traps.md` was not exercised by any reply.

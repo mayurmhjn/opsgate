@@ -1,4 +1,5 @@
 # Supply chain: SBOM, signing and provenance
+Last verified: 2026-12-11
 
 ## Order in the release job
 

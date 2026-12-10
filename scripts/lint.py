@@ -1,10 +1,13 @@
 """Check skill folders, their evals and plugin manifests before a release.
 
-Usage: python scripts/lint.py [repo-root]
+Usage: python scripts/lint.py [repo-root] [--max-age-days N]
 """
 
+import argparse
 import json
+import re
 import sys
+from datetime import date
 from pathlib import Path
 
 from skills_ref import read_properties, validate
@@ -14,6 +17,9 @@ PREFIX = ROUTER + "-"
 # Each skill must keep the approval gate when installed without the router.
 FALLBACK_HEADING = "## Approvals and missing skills"
 GATE_PHRASE = "Blanket pre-approvals don't count"
+VERIFIED = re.compile(r"^Last verified: (\d{4}-\d{2}-\d{2})$")
+VERIFIED_LINES = 5
+DEFAULT_MAX_AGE_DAYS = 365
 
 
 def lint_skills(root):
@@ -69,17 +75,51 @@ def lint_manifests(root):
     return problems
 
 
+def check_references(root, today, max_age_days=None):
+    """Return (problems, warnings) for the "Last verified" line of each reference file.
+
+    A date more than a day in the future is a problem. A date older than max_age_days is a problem; with
+    no max_age_days it is a warning once it passes DEFAULT_MAX_AGE_DAYS.
+    """
+    problems, warnings = [], []
+    for ref in sorted((root / "skills").glob("*/references/*.md")):
+        rel = ref.relative_to(root).as_posix()
+        head = ref.read_text(encoding="utf-8").splitlines()[:VERIFIED_LINES]
+        match = next((m for m in map(VERIFIED.match, head) if m), None)
+        try:
+            verified = date.fromisoformat(match.group(1)) if match else None
+        except ValueError:
+            verified = None
+        if verified is None:
+            problems.append(f"{rel}: needs a valid \"Last verified: YYYY-MM-DD\" line in its first {VERIFIED_LINES} lines")
+            continue
+        age = (today - verified).days
+        if age < -1:  # one day of slack: CI runs in UTC, authors in other time zones
+            problems.append(f"{rel}: last verified {verified} is in the future")
+        elif max_age_days is not None and age > max_age_days:
+            problems.append(f"{rel}: last verified {verified}, {age} days ago (limit {max_age_days})")
+        elif max_age_days is None and age > DEFAULT_MAX_AGE_DAYS:
+            warnings.append(f"{rel}: last verified {verified}, {age} days ago")
+    return problems, warnings
+
+
 def lint(root):
     problems, names = lint_skills(root)
     return problems + lint_evals(root, names) + lint_manifests(root)
 
 
 def main(argv=None):
-    root = Path(argv[0]) if argv else Path.cwd()
-    problems = lint(root)
+    parser = argparse.ArgumentParser(description="Check skill folders, their evals and plugin manifests.")
+    parser.add_argument("root", nargs="?", type=Path, default=Path.cwd())
+    parser.add_argument("--max-age-days", type=int, metavar="N", help="treat a Last verified date older than N days as a problem")
+    args = parser.parse_args(argv)
+    ref_problems, warnings = check_references(args.root, date.today(), args.max_age_days)
+    problems = lint(args.root) + ref_problems
     for p in problems:
         print(p)
-    print(f"{len(lint_skills(root)[1])} skills checked")
+    for w in warnings:
+        print(f"warning: {w}")
+    print(f"{len(lint_skills(args.root)[1])} skills checked")
     return 1 if problems else 0
 
 

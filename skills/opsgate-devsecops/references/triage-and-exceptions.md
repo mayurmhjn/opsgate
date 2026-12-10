@@ -1,4 +1,5 @@
 # Triage and exceptions
+Last verified: 2026-12-11
 
 ## Priority
 
@@ -44,7 +45,7 @@ resource "aws_s3_bucket" "build_cache" {
 }
 ```
 
-Trivy, in `.trivyignore.yaml`, scoped to one package and with an expiry:
+Trivy, in `.trivyignore.yaml` passed with `--ignorefile`, scoped to one package and with an expiry:
 
 ```yaml
 vulnerabilities:

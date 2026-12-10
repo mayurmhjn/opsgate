@@ -1,4 +1,5 @@
 # AWS traps
+Last verified: 2026-12-11
 
 Check the ones for the services you touch. For details and current limits, use the official AWS skills or the AWS documentation. Limits and defaults change.
 
@@ -7,14 +8,14 @@ Check the ones for the services you touch. For details and current limits, use t
 - CloudFront only uses ACM certificates from us-east-1. Create the certificate with a us-east-1 provider alias. The same applies to WAF web ACLs attached to CloudFront.
 - IAM, CloudFront, Route 53 and Organizations are global. Their API calls and some of their logs live in us-east-1.
 - General purpose bucket names in the global namespace are unique across all accounts in a partition. A deleted name can be taken by someone else. S3 also offers account regional namespaces, which avoid this. Check the current S3 documentation before choosing.
-- S3 and DynamoDB always encrypt data at rest. For them, the real question is who owns the key (AWS owned, AWS managed or customer managed). Don't report them as unencrypted.
+- S3 encrypts every new object and DynamoDB all data at rest. For them, the real question is who owns the key (AWS owned, AWS managed or customer managed). Don't report a bucket as unencrypted because the code sets no encryption. Only objects uploaded before S3 turned on default encryption for every bucket, into a bucket that had none, can still be unencrypted; S3 Inventory's encryption field finds them.
 - Not every service, instance type or feature exists in every region. Check before designing.
 - Service quotas are per account and per region. Check them for the planned peak, and for the recovery region too.
 
 ## Identity
 
 - IAM changes are eventually consistent. A new role or policy may not work for a few seconds.
-- The OIDC `sub` claim changes when a GitHub Actions job uses an `environment:`. It becomes `repo:ORG/REPO:environment:NAME` instead of the branch ref. Repositories that use the immutable subject format (new ones, and older ones that opted in) put owner and repository IDs in the subject (`repo:ORG@ID/REPO@ID:...`). Read the subject from a real token (for example with the actions-oidc-debugger action) before writing the trust policy.
+- The OIDC `sub` claim changes when a GitHub Actions job uses an `environment:`. It becomes `repo:ORG/REPO:environment:NAME` instead of the branch ref. Repositories that use the immutable subject format (new ones, and older ones that opted in) put owner and repository IDs in the subject (`repo:ORG@ID/REPO@ID:...`). Read the subject from a real token (for example by printing the decoded claims in a test job) before writing the trust policy.
 - Cross-account access to KMS-encrypted data needs the key policy, the resource policy and the caller's IAM policy to all allow it.
 - `iam:PassRole` is needed to hand a role to a service, and it is a privilege escalation path if left unscoped.
 
@@ -31,7 +32,7 @@ Check the ones for the services you touch. For details and current limits, use t
 
 - RDS `max_connections` depends on instance memory. Connection storms need pooling (RDS Proxy or app-side pooling), not just a bigger instance.
 - Read replicas copy asynchronously, so a read right after a write can miss it, and a bigger or extra replica doesn't remove the lag. Send reads that must see the user's own write to the primary, and watch and alarm on the replica lag metric (`ReplicaLag` for RDS, `AuroraReplicaLag` for Aurora).
-- Enabling encryption on an existing RDS instance or EBS volume needs a new instance or volume from an encrypted snapshot, which means a replacement.
+- Enabling encryption on an existing RDS instance or EBS volume needs a new instance or volume (encrypted snapshot copy, or an RDS blue/green deployment), which means a replacement.
 - `skip_final_snapshot = true` and S3 `force_destroy = true` make a destroy delete data permanently.
 - Removing `aws_s3_bucket_acl` from Terraform only drops it from state, so a live public ACL stays. To close it, apply Block Public Access (`ignore_public_acls`) first, then `acl = "private"`, then `BucketOwnerEnforced`, which AWS rejects while the bucket ACL grants access outside the account. Then remove the `aws_s3_bucket_acl` block, because S3 rejects requests that set a bucket ACL once ACLs are disabled.
 - A presigned URL dies when its signing credentials expire. One signed with role credentials, such as a Lambda role, can stop before its stated expiry; the longest expiry needs IAM user keys. For long partner access, use CloudFront signed URLs.

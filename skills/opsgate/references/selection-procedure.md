@@ -1,4 +1,5 @@
 # Selection procedure
+Last verified: 2026-12-11
 
 Use this every time you choose a tool, service or pattern: compute platform, database, IaC tool, CI system, scanner, monitoring stack, deployment strategy.
 

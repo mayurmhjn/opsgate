@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
@@ -25,6 +26,16 @@ def make_scenario(root, skill, scenario, files=("prompt.md", "criteria.md")):
     d.mkdir(parents=True)
     for f in files:
         (d / f).write_text("x\n")
+
+
+def make_reference(root, skill, name, verified=None):
+    d = root / "skills" / skill / "references"
+    d.mkdir(parents=True, exist_ok=True)
+    stamp = f"\nLast verified: {verified}\n" if verified else ""
+    (d / name).write_text(f"# Title\n{stamp}\nBody.\n")
+
+
+TODAY = date(2026, 12, 10)
 
 
 def write_manifests(root, marketplace, plugin):
@@ -135,6 +146,71 @@ class LintTest(unittest.TestCase):
     def test_router_needs_no_approval_fallback(self):
         make_skill(self.root, "opsgate", "opsgate", body="Router text.")
         self.assertEqual(lint.lint(self.root), [])
+
+    def test_reference_without_last_verified_is_a_problem(self):
+        make_reference(self.root, "opsgate-iac", "notes.md")
+        problems, warnings = lint.check_references(self.root, TODAY)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("skills/opsgate-iac/references/notes.md", problems[0])
+        self.assertEqual(warnings, [])
+
+    def test_old_last_verified_is_a_warning_not_a_problem(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2025-12-09")
+        problems, warnings = lint.check_references(self.root, TODAY)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("skills/opsgate-iac/references/notes.md", warnings[0])
+
+    def test_max_age_turns_old_dates_into_problems(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2025-12-09")
+        problems, warnings = lint.check_references(self.root, TODAY, max_age_days=365)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("skills/opsgate-iac/references/notes.md", problems[0])
+        self.assertEqual(warnings, [])
+
+    def test_recent_last_verified_passes(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2026-12-01")
+        self.assertEqual(lint.check_references(self.root, TODAY), ([], []))
+
+    def test_exactly_365_days_old_is_not_stale(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2025-12-10")
+        self.assertEqual(lint.check_references(self.root, TODAY), ([], []))
+        self.assertEqual(lint.check_references(self.root, TODAY, max_age_days=365), ([], []))
+
+    def test_last_verified_after_line_5_is_missing(self):
+        d = self.root / "skills" / "opsgate-iac" / "references"
+        d.mkdir(parents=True)
+        (d / "notes.md").write_text("# Title\n\na\nb\nc\nLast verified: 2026-12-01\n")
+        problems, warnings = lint.check_references(self.root, TODAY)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(warnings, [])
+
+    def test_invalid_calendar_date_is_missing(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2026-13-45")
+        problems, warnings = lint.check_references(self.root, TODAY)
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(warnings, [])
+
+    def test_one_day_ahead_is_allowed_for_time_zone_skew(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2026-12-11")
+        self.assertEqual(lint.check_references(self.root, TODAY), ([], []))
+
+    def test_future_last_verified_is_a_problem(self):
+        make_reference(self.root, "opsgate-iac", "notes.md", "2026-12-12")
+        problems, warnings = lint.check_references(self.root, TODAY)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("skills/opsgate-iac/references/notes.md", problems[0])
+        self.assertEqual(warnings, [])
+
+    def test_main_warns_on_old_date_and_max_age_flag_fails_it(self):
+        make_skill(self.root, "opsgate-iac", "opsgate-iac")
+        make_reference(self.root, "opsgate-iac", "notes.md", "2000-01-01")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(lint.main([str(self.root)]), 0)
+        self.assertIn("warning: skills/opsgate-iac/references/notes.md", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(lint.main(["--max-age-days", "365", str(self.root)]), 1)
 
     def test_main_exit_codes(self):
         with contextlib.redirect_stdout(io.StringIO()):

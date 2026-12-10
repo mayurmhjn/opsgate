@@ -1,4 +1,5 @@
 # Documentation templates
+Last verified: 2026-12-11
 
 Write these under `docs/opsgate/` unless the repository already has its own docs or ADR convention. In that case, follow the existing convention. Use Markdown, and Mermaid for diagrams.
 

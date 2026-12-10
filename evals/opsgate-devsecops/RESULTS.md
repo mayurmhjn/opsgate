@@ -329,3 +329,9 @@ Loose points in the baseline reply:
 - Its `aws_lambda_permission` grants `lambda:InvokeFunction` with no `lambda:InvokedViaFunctionUrl` condition. Without it, the principal can invoke the function through other invocation methods too.
 
 Counted runs: the first baseline run and the first with-skill run (the text of this skill did not change). README arithmetic for `opsgate-devsecops`: without skills 43/59 plus 2/2 gives 45/61. With skills 58/59 plus 2/2 gives 60/61.
+
+## Reference fact fixes and Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. One correction in `triage-and-exceptions.md`: a Trivy `.trivyignore.yaml` file takes effect only when passed with `--ignorefile`.
+
+No scenario rerun, because no criterion depends on that line. Counted runs and README totals are unchanged.

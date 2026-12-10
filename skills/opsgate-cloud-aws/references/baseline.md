@@ -1,4 +1,5 @@
 # AWS baseline
+Last verified: 2026-12-11
 
 ## Accounts and organization
 
@@ -28,7 +29,7 @@
 ## Data
 
 - S3 Block Public Access on at the account level and on each bucket. Serve public content through CloudFront with origin access control.
-- Encryption at rest everywhere. S3 and DynamoDB always encrypt, so check key ownership there. EBS needs encryption by default turned on, and RDS needs it set when the database is created. Use customer managed KMS keys where key control or audit is required.
+- Encryption at rest everywhere. S3 encrypts all new objects and DynamoDB always encrypts, so check key ownership there. EBS needs encryption by default turned on, and RDS needs it set when the database is created. Use customer managed KMS keys where key control or audit is required.
 - TLS for data in transit. Enforce it on S3 with `aws:SecureTransport` and on databases with parameter settings.
 - Backups through AWS Backup or native backups, with retention set, deletion protection on databases, and versioning on important buckets.
 

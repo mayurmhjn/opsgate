@@ -1,4 +1,5 @@
 # Well-Architected review
+Last verified: 2026-12-11
 
 Write one or two specific lines per pillar for this design. "Secure by default" is a slogan. "Database in private subnets, reachable only from the app security group, encrypted with a customer managed key" is a review line.
 

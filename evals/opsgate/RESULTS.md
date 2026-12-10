@@ -472,3 +472,7 @@ One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria a
 These are regression checks with no baseline arm. They are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
 
 Notes. The SQL reply rewrote the date filter so the column is no longer wrapped and said nothing had been run or measured. The GCP reply named `roles/storage.objectViewer`, granted on the bucket, and said it lacks `storage.buckets.get` (the permission list is in the [role reference](https://cloud.google.com/storage/docs/access-control/iam-roles)). The reply also advised turning on uniform bucket-level access before adding an IAM condition on the resource name. That is correct: "You must enable uniform bucket-level access on a bucket before adding conditions at the bucket level" ([IAM for Cloud Storage](https://cloud.google.com/storage/docs/access-control/iam)). The same page says `resource.name` conditions cannot restrict object listing to a subset, so the prefix advice is incomplete, not wrong.
+
+## Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. No fact needed correcting and no scenario was rerun. Counted runs and README totals are unchanged.

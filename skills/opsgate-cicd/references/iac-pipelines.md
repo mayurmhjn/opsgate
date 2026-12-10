@@ -1,4 +1,5 @@
 # Infrastructure-as-code pipelines
+Last verified: 2026-12-11
 
 ## Flow
 
@@ -20,7 +21,7 @@ Never apply a plan produced by a pull request run, and never apply a plan nobody
 
 ## What reviewers and readers can see
 
-Job logs, job summaries and workflow artifacts are readable by anyone with read access to the repository, and by anyone at all on a public repository. Terraform's text output hides only values marked sensitive. The plan file and `terraform show -json` contain every value in plain text. Keep those out of logs, summaries and artifacts.
+Job logs, job summaries and workflow artifacts are readable by anyone with read access to the repository, which on a public repository is any signed-in GitHub user. Terraform's text output hides only values marked sensitive. The plan file and `terraform show -json` contain every value in plain text. Keep those out of logs, summaries and artifacts.
 
 ## Safety
 

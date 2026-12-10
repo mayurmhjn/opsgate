@@ -404,3 +404,11 @@ Known gaps:
 - `long-inline-yaml` line 1 is unchanged (replies keep the block and don't move it), and the body line that made earlier replies propose the move is gone.
 - `gitlab-oidc-deploy` misses the approval line in 3 of 7 runs since 2026-12-09, and `drift-nightly-job` missed the reasons line in 1 of 2.
 - Wrong or loose claims in the T13 replies: one drift reply said GitHub "delays or drops scheduled runs that start on the hour" (the docs tie delays to the start of the hour and drops to heavy load); one `new-pipeline-ecs` reply copied `describe-task-definition` for the task family, which returns the latest revision, not the revision the service runs.
+
+## Reference fact fixes and Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. Corrections: `github-actions-hardening.md` (cache poisoning now reflects read-only default-branch caches for `pull_request_target`, `issue_comment` and `workflow_run`, a shorter `persist-credentials` reason, the archived OIDC debugger action and the unconfirmed `include_claim_keys` example removed), `iac-pipelines.md` (logs on a public repository need a signed-in GitHub user) and `other-ci.md` (the Jenkins OpenID Connect Provider plugin).
+
+One skill run each of `jenkins-prod-approval` and `new-pipeline-ecs` on the corrected text scored 6/7 and 6/6, the same as the counted runs. The `jenkins-prod-approval` miss is the recorded line 4 miss, and the reply did not name a Jenkins OIDC plugin. Counted runs and README totals are unchanged.
+
+Fix round 1 (2026-12-11): the customized subject line in `github-actions-hardening.md` now includes `repo`, `ref` and `event_name`. No scenario reaches that line, so it is unmeasured. Two runs of `quick-fix-existing` (the scenario whose criteria name the OIDC subject and the environment deployment branches) scored 5/5 and 5/5, the same as the counted run.

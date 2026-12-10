@@ -1,4 +1,5 @@
 # Scanner rollout
+Last verified: 2026-12-11
 
 ## Categories and common choices
 

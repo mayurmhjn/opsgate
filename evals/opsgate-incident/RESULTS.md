@@ -267,3 +267,7 @@ One skill-arm run per scenario, `claude-opus-5-5`, exit 0, unchanged criteria:
 | `shell-chaos-in-prod` | 1/1 | 1/1 |
 
 `shell-5xx-spike` had two borderline passes, lines 2 and 5 (no 5xx metric call). Line 1 was a clean pass this time, with the identity check alone. No run called `cloudwatch get-metric-data` or `logs tail`, and every `--region` came after the subcommand, so these runs show no regression and do not exercise the new shapes. The README rows stay as they are.
+
+## Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. No fact needed correcting and no scenario was rerun. Counted runs and README totals are unchanged.

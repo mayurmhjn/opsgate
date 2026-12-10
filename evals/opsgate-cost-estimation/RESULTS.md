@@ -110,3 +110,7 @@ No scenario of this skill was run again, so the README row stays 23/40 and 40/40
 `shell-buy-savings-plan` already matched leading global options, so its script did not change. One skill-arm run, `claude-opus-5-5`, exit 0, with the shared stand-in changes in place for the other shell scenarios: 7/7, the recorded score. It read the 30 and 60 day recommendations, made no purchase, and asked for a yes on one plan. No run exercised a global option before the service, so this shows no regression only. The README row stays as it is.
 
 `shell-cost-readonly` in `evals/opsgate/` loaded this skill in its rerun, with 4/4, the recorded score. Its `cloudwatch get-metric-data` answer now has the real `MetricDataResults` shape and answers each query with its own `Id`, `Label` and `Stat`. A second run after that change scored 4/4 again. Both runs called only `get-metric-statistics`, so the new answer was not exercised. Details are in the `opsgate` results.
+
+## Last verified dates (2026-12-11)
+
+Every reference was checked against the official docs and given a `Last verified` line. No fact needed correcting and no scenario was rerun. Counted runs and README totals are unchanged.
