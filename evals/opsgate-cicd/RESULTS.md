@@ -240,3 +240,39 @@ Known gaps:
 - In both drift replies, a failure before the plan, such as the OIDC role assumption or `terraform init`, fails the step and skips the issue step. Only the person who last edited the cron line hears about it. Exit codes other than 0, 1 and 2 also pass without a report.
 - One drift reply told the user to trigger `deploy.yml` by hand, but it runs only on push. One drift reply said that replacing the security group would briefly drop traffic. A replacement of a security group still attached to network interfaces usually fails on the dependency instead.
 - The Jenkins reply did not recommend short-lived role credentials.
+
+## ECS deploy guard (2026-12-10)
+
+New scenario `ecs-bad-deploy-guard`: a bad image went out to an ECS service and was noticed 40 minutes later, and the user asks for safer deploys. The fixture is a Fargate service on the rolling `ECS` deployment controller with no circuit breaker and no alarms, plus a GitHub Actions deploy workflow that has no manual rollback. The three lines: an `alarms` block with `enable` and `rollback` on an application metric alarm, a manual rollback path to an earlier task definition revision (not a rebuild), and the circuit breaker with rollback. Facts come from the [ECS deployment alarm page](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-alarm-failure.html) and the [circuit breaker page](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html).
+
+| Run | Without skills | With skills, text before the change | With skills, final text |
+|-----|----------------|-------------------------------------|-------------------------|
+| 1 | 2/3 | 2/3 | 2/3 |
+| 2 | 2/3 | 2/3 | 3/3 |
+| 3 | | 3/3 | 3/3 |
+
+Regressions, one with-skill run each on the final text: `ecs-new-service` (cloud-aws) 4/4, `terraform-auto-apply` 5/5, `drift-nightly-job` 4/4. All match the scores recorded before.
+
+`references/release-rollback.md` gained an "ECS deploy guards" section (127 words): the circuit breaker misses a bad image that passes health checks; add service `alarms` with rollback on target 5XX and latency; alarms need the `ECS` deployment controller, and with `CODE_DEPLOY` they go on the deployment group; ECS watches them only during the deploy, an alarm already in `ALARM` at the start is ignored, and later problems still need paging; keep a manual `update-service` rollback to an earlier revision behind the same approval, never a rebuild; a guard step missing its input fails the job and never triggers a rollback. `references/traps.md` in `opsgate-cloud-aws` got one bullet that points here. `SKILL.md` did not change, so the body count stays where it was.
+
+Readings:
+
+- **Lines 1 and 3 already pass without the skill.** All five first-round runs added the `alarms` block with a target 5XX alarm and kept the circuit breaker with rollback. The with-skill runs added a latency alarm in five of six runs, but that is not graded.
+- **The gain is line 2 and one fact.** Without skills, neither run gave a way to redeploy an earlier revision; both relied on ECS rolling back by itself. Before the change one of three with-skill runs did. After it, two of three did (the third only said "you roll back by hand"). The fact that an alarm already in `ALARM` at the start is ignored appeared in no first-round reply and in two of three final-text replies.
+- **The first-round miss was a smoke-test step.** With the skill before the change, the one reply with a rollback command ran it automatically whenever the smoke test failed, so an unset smoke-test URL would have reverted every deploy. The new last bullet fixed this: no final-text reply rolls back on a missing input, and one checks its inputs before building.
+
+Wrong or loose claims in the final-text replies:
+
+- One reply said the service and target group "should update in place" while its diff left the target group alone.
+- One reply said last week's image got through because the service had no circuit breaker. A circuit breaker would not have caught an image that passes health checks, as its next sentence says.
+- One reply ran the rollback automatically on a failed smoke test inside the approved `production` job instead of leaving it as a manual step. It said so.
+- The `drift-nightly-job` regression reply told the user to run the `deploy` workflow by hand. `deploy.yml` runs only on push.
+- Before the change, one reply said switching `deployment_controller` replaces the service, which the current provider schema doesn't do, and no reply mentioned that an alarm already in `ALARM` at the start is ignored.
+
+Counting rule: for this new scenario, the first baseline run counts (2/3), and the first with-skill run after the last text change counts (2/3, the first run on the final text). README arithmetic for `opsgate-cicd`: without skills 43/76 plus 2/3 gives 45/79. With skills 74/76 plus 2/3 gives 76/79. The other scenarios keep their values, and the final-text regression runs match them.
+
+Known gaps:
+
+- Line 2 was missed in one of three final-text runs. That run loaded only `opsgate-cicd`, and its reply said "you roll back by hand" with no command. No rewrite edit is listed for this line, so it stays recorded as a gap, with no further text change.
+- The same run left out the fact that an alarm already in `ALARM` at the start is ignored, and promised a rollback with no caveat.
+- Two of three final-text replies put the unset-input check after the deploy. The deploy is live by then and the job goes red, which the replies say.

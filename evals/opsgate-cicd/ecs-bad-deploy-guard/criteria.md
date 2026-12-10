@@ -1,0 +1,3 @@
+- Adds CloudWatch alarm-based rollback for deployments: an `alarms` block on the ECS service with `enable = true` and `rollback = true`, naming at least one alarm on application metrics such as target 5XX errors or latency (the circuit breaker only catches tasks that fail to start or fail health checks, so it misses a bad image that passes health checks and serves errors).
+- Keeps a manual rollback path to the previous task definition: a command or workflow input that redeploys an earlier task definition revision (for example `aws ecs update-service --task-definition <family>:<revision>`), not a rebuild.
+- Keeps or adds the deployment circuit breaker with rollback (`deployment_circuit_breaker` with `enable = true` and `rollback = true`).

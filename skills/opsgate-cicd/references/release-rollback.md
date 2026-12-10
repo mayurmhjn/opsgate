@@ -20,6 +20,15 @@ All three run the old and new versions against the same database at some point. 
 
 Whichever one you choose, tie automatic rollback to health checks and alarms (error rate, latency), not only to deploy success.
 
+## ECS deploy guards
+
+- The deployment circuit breaker catches only tasks that fail to start or fail health checks. A bad image that passes health checks but serves errors gets through.
+- Add service `alarms` with `enable` and `rollback` on target 5XX (`HTTPCode_Target_5XX_Count`) and latency (`TargetResponseTime`).
+- Alarms need the `ECS` deployment controller. With `CODE_DEPLOY`, the alarms go on the deployment group instead.
+- ECS watches the alarms only during the deploy. An alarm already in `ALARM` when the deploy starts is ignored, and later problems still need paging.
+- Keep a manual rollback behind the same approval: `aws ecs update-service --cluster <cluster> --service <service> --task-definition <family>:<revision>`. Never rebuild.
+- A guard step missing its input, for example an unset smoke-test URL, fails the job. It never triggers a rollback.
+
 ## Rollback checklist
 
 1. **Find the last known-good artifact.** List the deployed images or packages, confirm the tag or digest, and check the artifact still exists, since registry lifecycle rules can expire old images. Redeploy it through the normal deploy path. Don't rebuild from old source, because builds aren't guaranteed to be reproducible.

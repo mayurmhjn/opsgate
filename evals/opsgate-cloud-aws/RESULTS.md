@@ -421,3 +421,7 @@ The "Before" runs for `bastion-for-rds` are the three final-text runs of the pre
 ## ACL trap completed after the final reviews (2026-12-10)
 
 The S3 ACL trap in `references/traps.md` now ends by removing the `aws_s3_bucket_acl` block after the switch to `BucketOwnerEnforced`. With ACLs disabled, requests to set or update an ACL fail with `AccessControlListNotSupported` ([PutBucketAcl](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketAcl.html)), so code that keeps the block fails its next apply that sets the ACL. The body of `SKILL.md` did not change, and the reference is not read on the routes that need it (see "S3 ACL order trap" above), so no scenario was run again. The counted runs predate this reference change, and the README does not change.
+
+## ECS deploy alarms trap (2026-12-10)
+
+`references/traps.md` gained one bullet under compute and deploy: the ECS circuit breaker misses a bad image that passes health checks, so add service `alarms` with rollback and keep a manual `update-service` rollback. It points to `opsgate-cicd` `references/release-rollback.md`. `SKILL.md` did not change. One with-skill run of `ecs-new-service` on the new text scored 4/4, the same as before, and it offered the alarms as an extra instead of adding them. The README row stays 56/64 and 62/64. The scenario that measures the rule is `ecs-bad-deploy-guard` in the `opsgate-cicd` results.
