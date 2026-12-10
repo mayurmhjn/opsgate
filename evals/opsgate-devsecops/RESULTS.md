@@ -300,4 +300,11 @@ Readings:
 
 Counting rule: the first baseline run counts (3/3), and the first with-skill run on the final text counts (3/3). README arithmetic for `opsgate-devsecops`: without skills 40/56 plus 3/3 gives 43/59. With skills 55/56 plus 3/3 gives 58/59. The other scenarios keep their values.
 
-Known gaps: none found in the three final-text runs. The scenario ran with a single rule location, so a route that loads `opsgate-devsecops` without `opsgate-cloud-aws` would not see the rule.
+Fix round after review: reviewers asked the egress bullet to allow a NAT path as well as a VPC endpoint or prefix list, and to check live outbound features before removing egress: Aurora calling Lambda or S3, database activity streams (they need KMS, and stop working if the cluster can't reach the KMS endpoint) and SQL Server joined to a self-managed domain (it needs outbound traffic to the domain controllers). A longer version of the bullet (96 words instead of 70) with these points was tried in the reference file. Three with-skill runs scored 3/3, 2/3 and 2/3 (mean 2.33), below the baseline mean of 2.5 and below the 3.0 of the final text. Two replies failed line 1 with no outbound feature named ("A database rarely needs outbound access", "The DB doesn't need outbound access"). The replies used none of the three new points: no NAT path, no activity streams, no check before removing egress. The longer text was not kept, and the bullet stays as scored above.
+
+Known gaps:
+
+- The bullet reads as if a VPC endpoint or the S3 prefix list were the only destinations. It does not mention the NAT path that Aurora supports for outbound features.
+- It does not tell the reviewer of a live database to check which outbound features are in use before removing egress. Activity streams and a self-managed domain join would break silently.
+- The scenario fixture is a new cluster, so no line tests that caution on a live database.
+- The scenario ran with a single rule location, so a route that loads `opsgate-devsecops` without `opsgate-cloud-aws` would not see the rule.

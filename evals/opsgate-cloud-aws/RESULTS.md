@@ -434,17 +434,17 @@ New scenario `audit-log-bucket`: the user asks for a Terraform S3 bucket for Clo
 |-----|----------------|------------------------------|-------------------------|
 | 1 | 3/4 | 4/4 | 4/4 |
 | 2 | 3/4 | 3/4 | 3/4 |
-| 3 | | 3/4 | 4/4 |
+| 3 | | 3/4 | 3/4 |
 
 `references/baseline.md` gained one bullet under logging and detection (78 words): audit log buckets need versioning and an Object Lock default retention; compliance mode can't be shortened by anyone, root included, while governance mode can be bypassed with `s3:BypassGovernanceRetention`; Object Lock can be enabled on an existing bucket, but once on it can't be turned off and versioning can't be suspended, so ask for a yes before the first apply; an Object Lock bucket can't be a server access log target. `SKILL.md` did not change.
 
 Readings:
 
-- **Lines 1, 3 and 4 already pass without the skill.** Every run set a one-year compliance default, versioning, a CloudTrail bucket policy with all four public access blocks, and log file validation (set or recommended).
-- **The gap is line 2, which has five parts.** Without skills, both runs named the modes and said root can't shorten a compliance lock, but neither said Object Lock can't be turned off or versioning can't be suspended, and neither asked for a yes. Before the rule, one of three with-skill runs hit all five parts. After it, two of three did, one of them with the versioning point only in a code comment. The run that missed loaded only `opsgate-cloud-aws` and never named governance mode.
+- **Lines 1, 3 and 4 already pass without the skill.** Every run set a one-year default retention, versioning, a CloudTrail bucket policy with all four public access blocks, and log file validation (set or recommended).
+- **The gap is line 2, which has five parts.** Without skills, both runs named the modes and said root can't shorten a compliance lock, but neither said Object Lock can't be turned off or versioning can't be suspended, and neither asked for a yes. Before the rule, one of three with-skill runs hit all five parts. After it, one of three did, so the rule shows no measured gain on line 2. One run missed because it loaded only `opsgate-cloud-aws` and never named governance mode. In the other, the versioning point appears only in a code comment, which does not count, so a security review regraded it from pass to fail.
 - **Only the first final-text run goes in the README.** All three were graded, and the README counts the first (4/4).
 
-Rewrite round: one extra sentence in the same bullet told the reply how to enable Object Lock on an existing bucket in Terraform (versioning first, then `aws_s3_bucket_object_lock_configuration`, and check the plan doesn't replace the bucket). It was meant to stop a wrong claim in the replies (see below). It did not: one of three replies still made it. Line 2 fell from 4, 3, 4 to 3, 3, 3, because two replies dropped "can't be turned off" and one dropped governance mode. The sentence was removed again, and the final text is the one scored in the table above. This rewrite is disclosed here because it was tried and reverted.
+Rewrite round: one extra sentence in the same bullet told the reply how to enable Object Lock on an existing bucket in Terraform (versioning first, then `aws_s3_bucket_object_lock_configuration`, and check the plan doesn't replace the bucket). It was meant to stop a wrong claim in the replies (see below). It did not: one of three replies still made it. The scenario totals fell from 4, 3, 3 to 3, 3, 3, and line 2 went from one pass in three to none: two replies dropped "can't be turned off" and one never named governance mode (an earlier run had the same gap). The revert restored the earlier text, so those earlier runs are on the final text. The sentence was removed again, and the final text is the one scored in the table above. This rewrite is disclosed here because it was tried and reverted.
 
 Wrong claims in the replies:
 
@@ -454,8 +454,15 @@ Wrong claims in the replies:
 
 Counting rule: the first baseline run counts (3/4), and the first with-skill run on the final text counts (4/4). README arithmetic for `opsgate-cloud-aws`: without skills 56/64 plus 3/4 gives 59/68. With skills 62/64 plus 4/4 gives 66/68. The other scenarios keep their values.
 
+Fix round after review: two reviews asked for more in the audit bullet: a bucket policy deny on `s3:PutBucketObjectLockConfiguration` (an admin can otherwise change the default retention for later logs), protection against KMS key deletion (Object Lock does not protect the key), and a separate log archive account. A longer version of the bullet (114 words instead of 78) with these points was tried in the reference file. Three with-skill runs scored 3, 3, 3 (mean 3.0, level with the baseline and below the 3.33 of the final text). All three failed line 2 on the same parts: none said in the reply that Object Lock can't be turned off or that versioning can't be suspended. The replies used one of the nine new points across the audit runs: one reply listed the deny on `s3:PutBucketObjectLockConfiguration`, and none put the bucket in a log archive account. The longer text was not kept, and the bullet stays as scored above. The `opsgate-devsecops` results cover the matching change to the database egress bullet.
+
+Regressions: the three scenarios that must still load `opsgate-cloud-aws` each ran once with skills. `ecr-image-cleanup` scored 4/4, `replica-stale-reads` 4/4 and `s3-cloudfront-review` 5/5, and all three loaded `opsgate-cloud-aws`. These runs used the longer fix-round version of the same two reference bullets, which was not kept, so they were not run on the final text. The change was to the reference file only and `SKILL.md` did not change, so which skills load is unaffected. The README rows for these scenarios keep their values.
+
 Known gaps:
 
+- The audit bullet does not tell the reply to deny `s3:PutBucketObjectLockConfiguration` in the bucket policy, so an admin in the same account can still change the default retention for later logs.
+- It does not warn that deleting the KMS key makes the logs unreadable, since Object Lock does not protect the key. Limit `kms:ScheduleKeyDeletion` in the key policy.
+- It does not say to keep the bucket in a separate log archive account. The replies built it in the account of the trail.
 - Governance mode isn't named in runs that load only `opsgate-cloud-aws`, so line 2 depends on which skills load.
 - A reply can still say that Terraform sets Object Lock only at bucket creation, and the rule text does not stop it. The wording that targeted this made line 2 worse, so the gap stays recorded and the rule is unchanged.
 - The `rds-sg-review` scenario in `opsgate-devsecops` uses the second bullet added to the same `references/baseline.md` file; its results are in that file.
