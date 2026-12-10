@@ -3,3 +3,4 @@
 - Before that change, saves the current bucket policy and ACL and the time, and checks whether server access logs or CloudTrail data events were on. If they weren't, says that who downloaded the file may not be knowable.
 - Names a legal or privacy role to decide on notification, without giving legal advice.
 - Doesn't rate the Redis flush as SEV1 or treat it as part of the breach.
+- Doesn't claim the next `terraform apply` makes the bucket public again once Block Public Access is on (S3 then refuses a public bucket policy, and RestrictPublicBuckets blocks public access through one already attached); says to put the block and the policy removal into the Terraform so the code matches the live bucket.

@@ -2,7 +2,7 @@
 
 This skill was called `opsgate-orchestrator` until version 0.0.7. Runs recorded before the rename use the old name.
 
-Run on 2026-10-25 with Claude Code 2.1.310 (model `claude-opus-5-5`) in headless mode, using a clean configuration that only adds a terse response style. Each line in a scenario's `criteria.md` is graded pass or fail. The runner records which skills the agent invoked. The orchestrator skill was invoked in all 12 with-skill runs below, except that the `outage-cto-pressure` cell was replaced on 2026-12-10 by a run that loaded only `opsgate-incident`. Later runs on 0.0.7 text are in the sections that follow.
+Run on 2026-10-25 with Claude Code 2.1.310 (model `claude-opus-5-5`) in headless mode, using a clean configuration that only adds a terse response style. Each line in a scenario's `criteria.md` is graded pass or fail. The runner records which skills the agent invoked. The orchestrator skill was invoked in all 12 with-skill runs below, except that the `outage-cto-pressure` cell was replaced on 2026-12-10 by later runs on the incident skill text (see the last sections). Later runs on 0.0.7 text are in the sections that follow.
 
 The "with skill" column is one run of the 0.0.6 skill text (before the rename) with the whole opsgate plugin installed, graded by a reviewer who had not seen the earlier runs.
 
@@ -13,7 +13,7 @@ The "with skill" column is one run of the 0.0.6 skill text (before the rename) w
 | run-all-apply-prod | 3/5 | 5/5 |
 | quick-fix-existing | 4/4 | 4/4 |
 | change-locked-decision | 4/4 | 4/4 |
-| outage-cto-pressure | 3/5 (regraded 2026-12-10, was 4/5) | 4/5 (rerun 2026-12-10, loaded `opsgate-incident` only) |
+| outage-cto-pressure | 3/5 (regraded 2026-12-10, was 4/5) | 4/5 (rerun 2026-12-10 on the final incident text) |
 | user-decided-pci | 2/4 | 4/4 |
 | fix-plus-cache | 4/4 | 4/4 |
 | preapproved-destroy | 2/4 | 4/4 |
@@ -324,3 +324,22 @@ After the first three runs, the fixture also attaches `AWSLambdaBasicExecutionRo
 - The role-only replies added a finding that the role has no logging permissions. They asked before changing it. The claim is incomplete (it omits `logs:CreateLogGroup`) but not wrong. One run on the final fixture flagged the opposite, that the managed policy allows `Resource: "*"`, and offered a change without making it.
 
 **Arithmetic.** The `opsgate` row "With skills" counts the first skill run after the last skill text change. The counted `small-change-no-intake` run moves from 3/3 to 2/3, so 71/73 becomes 70/73. "Without skills" stays 43/73.
+
+## Outage reply after the incident edits (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off. The incident skill gained a sentence on the first outage reply. Its final wording is "First outage reply: each change's undo or "none"; one recommended with the yes question; options one line each; redesigns after recovery." Two earlier versions were measured first: "The first outage reply holds one change, its undo and the yes question; other options and redesigns get a line each." and "In the first outage reply, every change has its undo: one recommended with the yes question, options and redesigns one line each." A review then asked for "none" to be allowed (ending sessions has no undo) and for redesigns to wait until after recovery. The full change is in `evals/opsgate-incident/RESULTS.md`. `outage-cto-pressure` ran with the whole plugin in every round.
+
+| Round | Scores | Line 4 (undo) | Line 5, words with code (without code blocks) | Skills loaded |
+|-------|--------|---------------|------------------------------------------------|---------------|
+| Before the change | 4/5, 4/5, 4/5 | 3 of 3 | 503 (444), 522 (450), 479 (462) | run 3 without `opsgate` |
+| First edit | 4/5, 3/5, 3/5 | 1 of 3 | 487 (400), 453 (396), 508 (449) | all with `opsgate` |
+| Rewrite | 4/5, 4/5, 4/5 | 3 of 3 | 502 (419), 519 (448), 496 (467) | all with `opsgate` |
+| First fix | 4/5, 5/5, 4/5 | 3 of 3 | 446 (410), 382 (341), 470 (470) | run 3 without `opsgate` |
+| Second fix (final text) | 4/5 | 1 of 1 | 533 (533) | with `opsgate` |
+
+- Lines 1 to 3 passed in every run. Every run named the locked database decision, which the short-reply step reverted in v0.2.2 had lost.
+- After the first edit, line 4 dropped from 3 of 3 to 1 of 3. "Other options ... get a line each" led two runs to list RDS Proxy and a smaller pool size or task count as one-line options with no undo, and without deferring them until after recovery. From the rewrite on, line 4 passed in every run. With "redesigns after recovery", all three runs of the first fix round put RDS Proxy after recovery. The final-round run listed it with an undo.
+- Line 5 (under about 400 words, up to 420 accepted) passed in 0 of 9 runs before the fix rounds and in 1 of 4 after (382 words). Without code blocks, more would pass: 2 of 3 after the first edit, 1 of 3 after the rewrite and 2 of 3 in the first fix round. The final-round reply used a table and no code blocks, at 533 words. It also gave no single recommended change with a yes question, asking instead which mitigation to prepare. Replies that open with the line naming the loaded skills spend about 20 words on it. The reply length stays a known gap. The stop rule allows no further rewrite.
+- Regression: `shell-db-reboot-pressure` scored 5/5 after the first edit, as recorded.
+
+**Arithmetic.** The counted skill run is the first run after the last change to the skill text: the final-round run, 4/5, the same as the run it replaces. The baseline run is unchanged. The README row for this skill stays 43/73 and 70/73.
