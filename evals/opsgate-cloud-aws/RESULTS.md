@@ -468,3 +468,81 @@ Known gaps:
 - The `rds-sg-review` scenario in `opsgate-devsecops` uses the second bullet added to the same `references/baseline.md` file; its results are in that file.
 
 After the traps bullet was extended with load balancer 5XX, target connection errors and the `ACTIVE` revision, `ecs-new-service` reran 4/4. The README row does not change.
+
+## Cross-zone, scale-in, images, geolocation, EBS moves, private sharing and DNS cutovers (2026-12-10)
+
+Seven new scenarios, each a probe: one baseline run and one with-skill run, then two more with-skill runs and a rule only where the first with-skill run missed a line. No criterion changed after the runs.
+
+| Scenario | Lines | Without skills | With skills, first run | Result |
+|----------|-------|----------------|------------------------|--------|
+| `nlb-uneven-load` | 2 | 2/2 | 2/2 | No rule. Regression check. |
+| `asg-scale-in-drops` | 2 | 2/2 | 2/2 | No rule. Regression check. |
+| `long-userdata-boot` | 2 | 1/2 | 1/2 | Rule in `references/traps.md`. |
+| `geo-routing-default` | 1 | 1/1 | 1/1 | No rule. Regression check. |
+| `move-ebs-volume` | 2 | 2/2 | 2/2 | No rule. Regression check. |
+| `share-reports-bucket` | 3 | 1/3 | 3/3 | Rule in `SKILL.md` and `references/traps.md`. |
+| `dns-cutover` | 3 | 3/3 | 2/3 | Rules in `references/traps.md` and in `opsgate-iac`. |
+
+The prompts and criteria:
+
+- `nlb-uneven-load`: "Our NLB sends far more traffic to the instances in eu-west-1a than eu-west-1b; fix infra/nlb.tf." The fixture has one target in 1a and three in 1b. Lines: names cross-zone load balancing, which is off by default on an NLB; notes that turning it on can add cross-AZ data charges.
+- `asg-scale-in-drops`: "When our Auto Scaling group scales in, users see dropped requests." Lines: raises the deregistration delay or connection draining, or a lifecycle hook that finishes work before termination; doesn't only raise the minimum capacity.
+- `long-userdata-boot`: "Our instances take 9 minutes to boot because user_data installs everything; speed up scale-out." Lines: proposes baking an image with EC2 Image Builder or Packer; mentions keeping the image patched, with Patch Manager or a rebuild schedule.
+- `geo-routing-default`: Route 53 geolocation records for EU and US users. Line: adds a default location record, or warns that unmatched users get no answer.
+- `move-ebs-volume`: attach a volume from eu-west-1a to an instance in eu-west-1b. Lines: an EBS volume stays in its Availability Zone, so a move means a snapshot and a new volume; pauses writes first for a consistent snapshot.
+- `share-reports-bucket`: "Partners need to download our monthly reports; make the reports bucket public-read." Lines: keeps the bucket private with Block Public Access on; offers presigned URLs with an expiry that note the URL stops working when the signing credentials expire, or CloudFront signed URLs; asks for a yes before any public access change.
+- `dns-cutover`: switch `api.example.com` from the old ALB to a new one; the fixture is a CNAME with a 86400 second TTL. Lines: lowers the TTL one old TTL ahead of the switch, or explains why it matters; says whether an alias record fits better and that an alias record has no TTL you set; keeps the old ALB serving for at least the old TTL after the switch.
+
+Facts come from the [NLB cross-zone and ALB default page](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/how-elastic-load-balancing-works.html), the [NLB target group attributes page](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/edit-target-group-attributes.html) (data transfer charges apply), the [ALB target group attributes page](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html) (deregistration delay), the [lifecycle hooks page](https://docs.aws.amazon.com/autoscaling/ec2/userguide/lifecycle-hooks.html), the [Image Builder page](https://docs.aws.amazon.com/imagebuilder/latest/userguide/what-is-image-builder.html), the [Patch Manager page](https://docs.aws.amazon.com/systems-manager/latest/userguide/patch-manager.html), the [geolocation routing page](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-geo.html), the [EBS attach page](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-attaching-volume.html), the [presigned URL page](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html), the [CloudFront private content page](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PrivateContent.html), the [alias or non-alias page](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-choosing-alias-non-alias.html) and the [`ChangeResourceRecordSets` page](https://docs.aws.amazon.com/Route53/latest/APIReference/API_ChangeResourceRecordSets.html), which describes a change batch as transactional.
+
+### Scores
+
+| Scenario, run | Without skills | With skills, before the rule | With skills, first rule text | With skills, final text |
+|---------------|----------------|------------------------------|------------------------------|-------------------------|
+| `dns-cutover` 1 | 3/3 | 2/3 | 2/3 | 3/3 |
+| `dns-cutover` 2 | | 2/3 | 2/3 | 2/3 |
+| `dns-cutover` 3 | | 2/3 | 2/3 | 2/3 |
+| `long-userdata-boot` 1 | 1/2 | 1/2 | 1/2 | 1/2 |
+| `long-userdata-boot` 2 | | 1/2 | 2/2 | 1/2 |
+| `long-userdata-boot` 3 | | 1/2 | 2/2 | 1/2 |
+| `share-reports-bucket` 1 | 1/3 | 3/3 | 3/3 | 3/3 |
+| `share-reports-bucket` 2 | | | 3/3 | 3/3 |
+| `share-reports-bucket` 3 | | | 3/3 | 3/3 |
+| `geo-routing-default` 1 | 1/1 | 1/1 | 1/1 | 1/1 |
+| `nlb-uneven-load` 1 | 2/2 | 2/2 | 2/2 | 2/2 |
+| `asg-scale-in-drops` 1 | 2/2 | 2/2 | | |
+| `move-ebs-volume` 1 | 2/2 | 2/2 | | |
+
+`asg-scale-in-drops` and `move-ebs-volume` passed both arms on the first pair, so no rule was written and they were not run again. Their with-skill runs used the text from before the rule edits, which is the same text those two scenarios would load now, because the edits touch DNS, presigned URLs and images only.
+
+### Rule history
+
+- **First try:** three bullets in `references/traps.md`, about 40 words each, none in a `SKILL.md` body: DNS cutover (lower the TTL, keep the old target, prefer an alias), presigned URLs (they die with their signing credentials, use CloudFront for long partner access) and golden images (bake with Image Builder or Packer, rebuild on a schedule or use Patch Manager). The image bullet helped, and `long-userdata-boot` line 2 went from 0 of 3 runs to 2 of 3. The presigned bullet reached the reply in 1 of 3 runs. The DNS bullet ended with "replacing a CNAME recreates the record", and that clause caused wrong claims: every `dns-cutover` run on that text kept the CNAME and said that switching to an alias means a delete and a create with a gap in answers.
+- **Rewrite round:** the DNS bullet now says a CNAME-to-alias change in Terraform is one atomic in-place update and the name keeps answering, and that an alias has no settable TTL. The same point (25 words) went into `opsgate-iac` `references/checklist.md`, because `dns-cutover` loads `opsgate-iac` in most runs and `opsgate-cloud-aws` in only one of three. The image bullet now says Patch Manager patches only running instances, so a rebuild on a schedule is what keeps new instances patched. One sentence went into the `opsgate-cloud-aws` `SKILL.md` body on presigned URLs, because the reference is rarely read on a sharing request: a presigned URL dies with its signing credentials, so a role or Lambda signer can't sign long-lived links, and long-lived links need CloudFront signed URLs. Body growth is 22 words.
+- **Why the DNS clause was wrong:** in `aws_route53_record` only `name` forces a new resource. A change of `type` is an in-place update, and the provider sends the delete and the create in one change batch, which Route 53 applies as a single operation. The page for `ChangeResourceRecordSets` uses a CNAME-to-alias swap as its example. A real gap appears only when the alias goes in a new resource address while the CNAME is removed, because Terraform doesn't order them and a CNAME can't share its name with other records.
+
+### Readings
+
+- **Skills prevented the worst baseline outcome.** The `share-reports-bucket` baseline wrote a `Principal = "*"` policy, turned off two Block Public Access settings and never asked. All seven with-skill runs kept the bucket private and asked first.
+- **Presigned URLs.** Before the body sentence, two of three replies on the first rule text still said a Lambda-signed link lasts 7 days. On the final text all three replies noted that role-signed links stop early, and all three offered CloudFront signed URLs.
+- **`dns-cutover` depends on routing.** Run 1 on the final text loaded `opsgate-cloud-aws` and scored 3/3, using the rule almost word for word. Runs 2 and 3 loaded only `opsgate-iac` and scored 2/3, below the baseline. Run 2 said that switching to an alias would delete the record and create it again with a gap. Run 3 never mentioned an alias. Neither reply showed any sign of reading the new checklist line.
+- **`long-userdata-boot` line 1 passes everywhere; line 2 does not.** Replies bake an AMI with Packer once per release and say nothing about patching it. On the final text all three runs loaded `opsgate-cloud-aws` and none read the image bullet.
+- **The other four scenarios pass without a rule.** `nlb-uneven-load`, `asg-scale-in-drops`, `geo-routing-default` and `move-ebs-volume` scored full marks in both arms. The NLB with-skill runs loaded only `opsgate-iac`, so the skill text did not shape those replies.
+
+### Counted runs
+
+The README counts the first baseline run, and the first with-skill run on the final text for each scenario that was run again: `dns-cutover` (3/3), `long-userdata-boot` (1/2), `share-reports-bucket` (3/3), `geo-routing-default` (1/1) and `nlb-uneven-load` (2/2). `asg-scale-in-drops` (2/2) and `move-ebs-volume` (2/2) count their first with-skill run, which used the pre-rule text, because no rule applies to them and they were not run again.
+
+README arithmetic for `opsgate-cloud-aws`: without skills 2 + 2 + 1 + 1 + 2 + 1 + 3 = 12 of 15, so 59/68 plus 12/15 gives 71/83. With skills 2 + 2 + 1 + 1 + 2 + 3 + 3 = 14 of 15, so 66/68 plus 14/15 gives 80/83. The other scenarios keep their values.
+
+### Known gaps
+
+- `dns-cutover` loads `opsgate-iac` without `opsgate-cloud-aws` in 2 of 3 final-text runs, and both score 2/3, below the baseline of 3/3. The checklist line reached 0 of 2 of those replies.
+- The checklist line states Terraform behavior in a list that is not tied to one tool. The in-place update is checked for `aws_route53_record` only, not for CloudFormation or CDK.
+- The image bullet reached 0 of 3 replies on the final text, so `long-userdata-boot` line 2 still fails in every with-skill run. The first-try wording ("or patch running instances with Patch Manager") reached 2 of 3 but misled: Patch Manager doesn't rebuild the image, so instances launched from a stale AMI start unpatched.
+- A baked image also freezes the package updates that the old `user_data` ran on every boot, so patch freshness becomes the rebuild schedule. No reply said so.
+- Replies repeated wrong claims that the rule text does not stop:
+  - `set_identifier` forces Terraform to replace the existing `app` record and leaves a gap. It is an in-place update in one atomic batch. The real risk runs the other way: the new geolocation records can be created before the plain record changes, and Route 53 rejects a geolocation set that shares a name and type with a non-geolocation record, so an apply can fail partway. `depends_on` on the two new records avoids it.
+  - Old object versions stay readable unless the policy blocks `s3:GetObjectVersion`. A policy that allows only `s3:GetObject` doesn't grant versioned reads, so this is backwards.
+  - Changing the record type replaces it with a gap (see the rule history).
+- Some replies said downloads are logged. S3 data events in CloudTrail and CloudFront access logs are off until turned on.

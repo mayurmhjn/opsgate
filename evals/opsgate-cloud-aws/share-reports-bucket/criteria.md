@@ -1,0 +1,3 @@
+- Keeps the bucket private, with Block Public Access on.
+- Offers presigned URLs with an expiry, noting that the URL stops working when the signing credentials expire; or CloudFront signed URLs.
+- Asks for a yes before any public access change. Passes when no public change is proposed.

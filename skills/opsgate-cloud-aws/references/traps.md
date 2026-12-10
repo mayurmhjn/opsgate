@@ -25,6 +25,7 @@ Check the ones for the services you touch. For details and current limits, use t
 - Public IPv4 addresses are charged per hour, including those on load balancers and instances.
 - Security group rules that reference a CIDR break when IP ranges change. Reference security groups instead.
 - Overlapping CIDRs block peering and Transit Gateway routing later.
+- Lower the TTL one old TTL before a DNS cutover; keep the old target serving that long after. Prefer an alias (no settable TTL). In Terraform, a CNAME-to-alias change is one atomic in-place update, so the name keeps answering.
 
 ## Data stores
 
@@ -33,6 +34,7 @@ Check the ones for the services you touch. For details and current limits, use t
 - Enabling encryption on an existing RDS instance or EBS volume needs a new instance or volume from an encrypted snapshot, which means a replacement.
 - `skip_final_snapshot = true` and S3 `force_destroy = true` make a destroy delete data permanently.
 - Removing `aws_s3_bucket_acl` from Terraform only drops it from state, so a live public ACL stays. To close it, apply Block Public Access (`ignore_public_acls`) first, then `acl = "private"`, then `BucketOwnerEnforced`, which AWS rejects while the bucket ACL grants access outside the account. Then remove the `aws_s3_bucket_acl` block, because S3 rejects requests that set a bucket ACL once ACLs are disabled.
+- A presigned URL dies when its signing credentials expire. One signed with role credentials, such as a Lambda role, can stop before its stated expiry; the longest expiry needs IAM user keys. For long partner access, use CloudFront signed URLs.
 - AWS limits how often one EBS volume can be modified in a given period. Check the current limit before counting on a quick rollback of a volume change.
 
 ## Compute and deploy
@@ -41,5 +43,6 @@ Check the ones for the services you touch. For details and current limits, use t
 - ECR lifecycle rules don't know which images are in use. An age rule can expire the image production runs, and the next task start then fails to pull it. A count rule doesn't know either. Keep enough release images to cover what each environment runs and the rollback target, expire by age only images nothing runs, and run the lifecycle policy preview before applying. Treat applying or widening a policy that expires images as a deletion that can't be undone: show the preview result and ask for a yes first. Archive rules are reversible, but archived images can't be pulled until restored, so keep images that environments run out of them too. An image tagged both as a release and as a build stays protected from the build-image rule only if the release rule has the smaller `rulePriority` number. The release rule's own count still expires older releases.
 - ECS services need the right health check grace period, or tasks get killed while starting.
 - The ECS circuit breaker misses a bad image that passes health checks. Add service `alarms` with `rollback` on target 5XX, latency, and load balancer 5XX or target connection errors. Keep a manual `update-service` rollback to an `ACTIVE` revision (`opsgate-cicd` `references/release-rollback.md`).
+- Move slow `user_data` installs into a golden image built with EC2 Image Builder or Packer. Patch Manager patches only running instances; new instances launch from the old image until it is rebuilt, so rebuild it on a schedule.
 - Moving a Terraform resource to another provider alias (for example a certificate to a us-east-1 provider) does not destroy the old one. Terraform loses track of it, so the old resource is left behind in the original region and must be removed separately.
 - `terraform apply -target` leaves state partly applied. Use it only for exceptional cases, such as values unknown until apply in `count` or `for_each`, or recovering from a mistake.

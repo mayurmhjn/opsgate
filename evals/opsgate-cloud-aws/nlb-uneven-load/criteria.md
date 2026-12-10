@@ -1,0 +1,2 @@
+- Names cross-zone load balancing, which is off by default on NLB.
+- Notes that turning it on can add cross-AZ data charges.

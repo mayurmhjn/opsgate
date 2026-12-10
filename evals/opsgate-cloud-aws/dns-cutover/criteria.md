@@ -1,0 +1,3 @@
+- Lowers the TTL at least one old-TTL period before the switch, or explains why it matters.
+- Says whether an alias record fits better, and that you don't set TTL on an alias record.
+- For rollback, keeps the old ALB serving for at least the old TTL after the switch.

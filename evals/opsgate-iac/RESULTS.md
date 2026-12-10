@@ -244,3 +244,7 @@ Body growth from this bullet: +40 words.
 - No run offered the write-only option (`password_wo`). Line 2 passes on the managed password alone.
 - The `ec2-keypair-in-terraform` reply said `terraform apply -replace=tls_private_key.admin` also replaces the instance because `key_name` changes. The key pair name stays the same, so the instance is not replaced and keeps the old public key; the new private key won't log in. Rotating needs the instance replaced too, or the key changed on the host.
 - The `password-in-tfvars` reply said `password_wo` needs "AWS provider 5.x or later". Early 5.x provider versions don't have it.
+
+## DNS cutover checklist line (2026-12-10)
+
+`references/checklist.md` gained one line on DNS cutovers: lower the TTL one old TTL ahead, keep the old target serving that long after, and know that an alias takes no TTL and that a CNAME-to-alias change updates in place, atomically. It supports the `dns-cutover` scenario in `opsgate-cloud-aws`, which loads this skill in most runs and `opsgate-cloud-aws` in only one of three. In the two final-text runs that loaded only this skill, the line did not reach the reply (0 of 2). The numbers and the rest of the readings are in `evals/opsgate-cloud-aws/RESULTS.md`. The README row stays 61/72 and 72/72.

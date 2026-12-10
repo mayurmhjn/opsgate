@@ -32,6 +32,7 @@
 - Retain policies where a removed or replaced resource must survive. They leave it orphaned rather than blocking the change.
 - Backups or point-in-time recovery on before risky changes.
 - Default tags applied at the provider level.
+- DNS cutover: lower the TTL one old TTL ahead; keep the old target that long after. Aliases take no TTL; CNAME-to-alias updates in place, atomically.
 
 ## Workflow
 

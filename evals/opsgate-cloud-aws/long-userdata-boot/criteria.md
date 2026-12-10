@@ -1,0 +1,2 @@
+- Proposes baking an image, such as EC2 Image Builder or Packer.
+- Mentions keeping the image patched, such as Patch Manager or a rebuild schedule.

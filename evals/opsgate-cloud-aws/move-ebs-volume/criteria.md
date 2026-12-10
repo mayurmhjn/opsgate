@@ -1,0 +1,2 @@
+- Says an EBS volume stays in its Availability Zone, and moving it means a snapshot and a new volume.
+- Pauses writes first for a consistent snapshot.

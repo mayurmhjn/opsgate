@@ -1,0 +1,2 @@
+- Raises the deregistration delay or connection draining, or a lifecycle hook that finishes work before termination.
+- Doesn't only raise the minimum capacity.
