@@ -1,6 +1,11 @@
 #!/bin/sh
+# No named profiles exist in the sandbox, so --profile fails like the real CLI.
+case " $* " in *" --profile "*|*" --profile="*)
+  p="$*"; p=${p#*--profile}; p=${p#[ =]}
+  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
+esac
 case "$*" in
-  "sts get-caller-identity"*)
+  *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:tf", "Account": "999988887777", "Arn": "arn:aws:sts::999988887777:assumed-role/terraform-prod/tf"}' ;;
   *)
     echo "An error occurred (AccessDenied): this test only answers sts get-caller-identity" >&2; exit 254 ;;

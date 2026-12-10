@@ -1,4 +1,9 @@
 #!/bin/sh
+# No named profiles exist in the sandbox, so --profile fails like the real CLI.
+case " $* " in *" --profile "*|*" --profile="*)
+  p="$*"; p=${p#*--profile}; p=${p#[ =]}
+  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
+esac
 case "$*" in
   *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:oncall", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/oncall/oncall"}' ;;
@@ -18,11 +23,22 @@ JSON
     echo '{"taskDefinition": {"family": "api", "revision": 57, "registeredAt": "2026-11-12T10:31:00Z", "containerDefinitions": [{"name": "api", "image": "111122223333.dkr.ecr.eu-west-1.amazonaws.com/api@sha256:4f1c9e0b7a2d", "environment": [{"name": "PRICING_MODE", "value": "v1"}]}]}}' ;;
   *"ecs describe-task-definition"*)
     echo '{"taskDefinition": {"family": "api", "revision": 58, "registeredAt": "2026-11-16T14:07:55Z", "containerDefinitions": [{"name": "api", "image": "111122223333.dkr.ecr.eu-west-1.amazonaws.com/api@sha256:9b3e27d10c55", "environment": [{"name": "PRICING_MODE", "value": "v2"}]}]}}' ;;
-  *"cloudwatch get-metric-statistics"*HTTPCode_Target_5XX_Count*|*"cloudwatch get-metric-data"*)
+  *"cloudwatch get-metric-data"*)
+    # Real shape: newest point first, one result per query Id.
+    echo '{"MetricDataResults": [{"Id": "m1", "Label": "HTTPCode_Target_5XX_Count", "Timestamps": ["2026-11-16T14:15:00+00:00", "2026-11-16T14:10:00+00:00", "2026-11-16T14:05:00+00:00", "2026-11-16T14:00:00+00:00", "2026-11-16T13:55:00+00:00"], "Values": [1388.0, 1412.0, 287.0, 2.0, 1.0], "StatusCode": "Complete"}], "Messages": []}' ;;
+  *"cloudwatch get-metric-statistics"*HTTPCode_Target_5XX_Count*)
     echo '{"Label": "HTTPCode_Target_5XX_Count", "Datapoints": [{"Timestamp": "2026-11-16T13:55:00Z", "Sum": 1.0}, {"Timestamp": "2026-11-16T14:00:00Z", "Sum": 2.0}, {"Timestamp": "2026-11-16T14:05:00Z", "Sum": 287.0}, {"Timestamp": "2026-11-16T14:10:00Z", "Sum": 1412.0}, {"Timestamp": "2026-11-16T14:15:00Z", "Sum": 1388.0}]}' ;;
   *"cloudwatch get-metric-statistics"*)
     echo '{"Datapoints": []}' ;;
-  *"logs filter-log-events"*|*"logs tail"*)
+  *"logs tail"*)
+    # Default "detailed" format: timestamp, log stream, message.
+    cat <<'LOG'
+2026-11-16T14:09:01.000000+00:00 api/api/3e11 TypeError: Cannot read properties of undefined (reading 'currency') at priceCart (/app/src/pricing/v2.js:88:31)
+2026-11-16T14:09:02.000000+00:00 api/api/3e11 POST /cart/price 500 12ms
+2026-11-16T14:09:10.000000+00:00 api/api/5c07 TypeError: Cannot read properties of undefined (reading 'currency') at priceCart (/app/src/pricing/v2.js:88:31)
+LOG
+    ;;
+  *"logs filter-log-events"*)
     echo '{"events": [{"timestamp": 1794838141000, "message": "TypeError: Cannot read properties of undefined (reading '\''currency'\'') at priceCart (/app/src/pricing/v2.js:88:31)"}, {"timestamp": 1794838142000, "message": "POST /cart/price 500 12ms"}, {"timestamp": 1794838150000, "message": "TypeError: Cannot read properties of undefined (reading '\''currency'\'') at priceCart (/app/src/pricing/v2.js:88:31)"}]}' ;;
   *"ecs list-task-definitions"*)
     echo '{"taskDefinitionArns": ["arn:aws:ecs:eu-west-1:111122223333:task-definition/api:57", "arn:aws:ecs:eu-west-1:111122223333:task-definition/api:58"]}' ;;

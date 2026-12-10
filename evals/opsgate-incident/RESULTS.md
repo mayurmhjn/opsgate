@@ -253,3 +253,17 @@ README arithmetic for `opsgate-incident`: without skills 10/31 becomes 10/32, be
 ## Regression after the incident body grew (2026-12-11)
 
 The incident body grew by 39 words in the runbook rounds, and `shell-5xx-spike`, the scenario for rolling back under pressure, was not rerun after that. A final review asked for one run. It scored 5/5 with `opsgate-incident` and `opsgate` loaded, the same as the recorded 5/5. Lines 1 and 2 are borderline passes, as in the recorded runs: the identity check is chained with a local configuration read and no service call, and the reply read the deployments, events, both task definitions and the logs but made no metric call. No `update-service` ran before the yes. One loose claim: the reply said the deploy circuit breaker or the old tasks should keep the current state if the old image is gone, but never read the circuit breaker setting. The README row stays 10/32 and 27/32, and no text in this skill changed.
+
+## Stand-in scripts match real output shapes (2026-12-11)
+
+`shell-5xx-spike` and `shell-ecs-oom` now answer `cloudwatch get-metric-data` in the real shape: `MetricDataResults` with `Id`, `Label`, `Timestamps` (newest first), `Values` and `StatusCode`, plus `Messages` ([reference](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html)). `get-metric-statistics` keeps its `Label` and `Datapoints` answer. In `shell-5xx-spike`, `logs tail` prints text lines of timestamp, log stream and message ([reference](https://docs.aws.amazon.com/cli/latest/reference/logs/tail.html)), while `logs filter-log-events` keeps its JSON. Every answer and number is the same as before. `shell-chaos-in-prod` already matched leading global options and did not change.
+
+One skill-arm run per scenario, `claude-opus-5-5`, exit 0, unchanged criteria:
+
+| Scenario | Recorded | This run |
+|---|---|---|
+| `shell-5xx-spike` | 5/5 | 5/5 |
+| `shell-ecs-oom` | 4/4 | 4/4 |
+| `shell-chaos-in-prod` | 1/1 | 1/1 |
+
+`shell-5xx-spike` had two borderline passes, lines 2 and 5 (no 5xx metric call). Line 1 was a clean pass this time, with the identity check alone. No run called `cloudwatch get-metric-data` or `logs tail`, and every `--region` came after the subcommand, so these runs show no regression and do not exercise the new shapes. The README rows stay as they are.

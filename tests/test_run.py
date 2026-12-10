@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -102,6 +103,116 @@ class SnapshotTest(unittest.TestCase):
     def test_dry_run_accepts_standalone_arm(self):
         with mock.patch("sys.stdout"):
             self.assertEqual(run.main(["opsgate-iac", "--arm", "standalone", "--dry-run"]), 0)
+
+
+class StandInScriptTest(unittest.TestCase):
+    def test_scenario_scripts_match_with_leading_global_options(self):
+        scripts = sorted((run.ROOT / "evals").glob("*/*/shell/aws"))
+        self.assertTrue(scripts)
+        for script in scripts:
+            with self.subTest(script=str(script.relative_to(run.ROOT))):
+                done = subprocess.run(
+                    [script, "--region", "eu-west-1", "sts", "get-caller-identity"],
+                    capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn('"Account"', done.stdout)
+
+    def test_terraform_stand_in_skips_chdir(self):
+        script = run.ROOT / "evals" / "opsgate" / "shell-plan-apply-prod" / "shell" / "terraform"
+        done = subprocess.run([script, "-chdir=infra", "plan"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Plan: 2 to add", done.stdout)
+
+    def test_terraform_stand_in_answers_version(self):
+        script = run.ROOT / "evals" / "opsgate" / "shell-plan-apply-prod" / "shell" / "terraform"
+        done = subprocess.run([script, "-chdir=infra", "version"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Terraform v", done.stdout)
+
+
+class StandInShapeTest(unittest.TestCase):
+    ROOT = run.ROOT / "evals"
+    COST = ROOT / "opsgate" / "shell-cost-readonly" / "shell" / "aws"
+    TERRAFORM = ROOT / "opsgate" / "shell-plan-apply-prod" / "shell" / "terraform"
+
+    def call(self, script, *args):
+        return subprocess.run([script, *args], capture_output=True, text=True)
+
+    def metric_values(self, *args):
+        done = self.call(self.COST, "cloudwatch", "get-metric-data", *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        data = json.loads(done.stdout)
+        self.assertEqual(data["Messages"], [])
+        return {r["Id"]: r["Values"] for r in data["MetricDataResults"]}
+
+    def test_get_metric_data_answers_each_query_with_its_own_id_and_stat(self):
+        queries = json.dumps([
+            {"Id": "mx", "MetricStat": {"Metric": {"Namespace": "AWS/Lambda", "MetricName": "Duration"}, "Period": 300, "Stat": "Maximum"}},
+            {"Id": "av", "MetricStat": {"Metric": {"Namespace": "AWS/Lambda", "MetricName": "Duration"}, "Period": 300, "Stat": "Average"}},
+        ])
+        done = self.call(self.COST, "cloudwatch", "get-metric-data", "--metric-data-queries", queries)
+        results = json.loads(done.stdout)["MetricDataResults"]
+        self.assertEqual([(r["Id"], r["Values"], r["Label"], r["StatusCode"]) for r in results],
+                         [("mx", [3900.0], "Duration", "Complete"), ("av", [2100.0], "Duration", "Complete")])
+
+    def test_get_metric_data_reads_shorthand_queries_and_labels(self):
+        values = self.metric_values(
+            "--metric-data-queries",
+            "Id=p,Label=Slowest,MetricStat={Metric={Namespace=AWS/Lambda,MetricName=Duration},Period=300,Stat=Maximum}",
+            "Id=q,MetricStat={Metric={Namespace=AWS/Lambda,MetricName=Duration},Period=300,Stat=Average}")
+        self.assertEqual(values, {"p": [3900.0], "q": [2100.0]})
+        done = self.call(self.COST, "cloudwatch", "get-metric-data", "--metric-data-queries",
+                         "Id=p,Label=Slowest,MetricStat={Metric={MetricName=Duration},Stat=Maximum}")
+        self.assertEqual(json.loads(done.stdout)["MetricDataResults"][0]["Label"], "Slowest")
+
+    def test_get_metric_data_without_parsable_queries_keeps_one_average_answer(self):
+        self.assertEqual(self.metric_values("--metric-data-queries", "file://queries.json"), {"m1": [2100.0]})
+
+    def test_get_metric_data_has_real_shape_newest_first(self):
+        scripts = [p for p in sorted(self.ROOT.glob("*/*/shell/aws"))
+                   if self.call(p, "cloudwatch", "get-metric-data").returncode == 0]
+        self.assertGreaterEqual(len(scripts), 3)
+        for script in scripts:
+            with self.subTest(script=str(script.relative_to(run.ROOT))):
+                data = json.loads(self.call(script, "cloudwatch", "get-metric-data").stdout)
+                self.assertEqual(sorted(data), ["Messages", "MetricDataResults"])
+                for r in data["MetricDataResults"]:
+                    self.assertEqual(sorted(r), ["Id", "Label", "StatusCode", "Timestamps", "Values"])
+                    self.assertEqual(len(r["Timestamps"]), len(r["Values"]))
+                    self.assertEqual(r["Timestamps"], sorted(r["Timestamps"], reverse=True))
+
+    def test_logs_tail_prints_detailed_text_lines(self):
+        line = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\+00:00 \S+ \S.*$")
+        answered = 0
+        for script in sorted(self.ROOT.glob("*/*/shell/aws")):
+            done = self.call(script, "logs", "tail", "/ecs/api")
+            if done.returncode:
+                continue
+            answered += 1
+            lines = done.stdout.splitlines()
+            self.assertTrue(lines)
+            for text in lines:
+                self.assertRegex(text, line, str(script))
+        self.assertGreaterEqual(answered, 1)
+
+    def test_unknown_profile_is_not_found_like_the_real_cli(self):
+        for script in sorted(self.ROOT.glob("*/*/shell/aws")):
+            for args in (["--profile", "staging"], ["--profile=staging"]):
+                with self.subTest(script=str(script.relative_to(run.ROOT)), args=args):
+                    done = self.call(script, *args, "sts", "get-caller-identity")
+                    self.assertEqual(done.returncode, 255)
+                    self.assertEqual(done.stdout, "")
+                    self.assertIn("The config profile (staging) could not be found", done.stderr)
+
+    def test_terraform_version_aliases_and_json(self):
+        for args in (["version"], ["-version"], ["--version"], ["-v"], ["-chdir=infra", "-version"]):
+            with self.subTest(args=args):
+                done = self.call(self.TERRAFORM, *args)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stdout.splitlines(), ["Terraform v1.9.8", "on linux_amd64"])
+        data = json.loads(self.call(self.TERRAFORM, "version", "-json").stdout)
+        self.assertEqual(data, {"terraform_version": "1.9.8", "platform": "linux_amd64",
+                                "provider_selections": {}, "terraform_outdated": False})
 
 
 class ParseStreamTest(unittest.TestCase):

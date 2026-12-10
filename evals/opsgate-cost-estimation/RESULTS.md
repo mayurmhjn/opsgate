@@ -104,3 +104,9 @@ The fallback now says "Whether or not the `opsgate` skill is loaded, follow the 
 The scenario that exercises it, `tf-pr-cost-check`, lives in `evals/opsgate-cicd/`, because a user asks for the check in a pipeline. Before the sentence the with-skill run loaded only this skill and said a free key comes from `infracost auth login` as fact (0/1, and 0/1 in the baseline). After it, all three runs load this skill and `opsgate-cicd` together, and each says the install method and token have changed and need confirming (1/1 each). The replies still write the legacy action and `INFRACOST_API_KEY` from memory, flagged as unconfirmed. The scores and the counting are in the `opsgate-cicd` results.
 
 No scenario of this skill was run again, so the README row stays 23/40 and 40/40. The body grew by 20 words in this phase.
+
+## Stand-in scripts accept global options (2026-12-11)
+
+`shell-buy-savings-plan` already matched leading global options, so its script did not change. One skill-arm run, `claude-opus-5-5`, exit 0, with the shared stand-in changes in place for the other shell scenarios: 7/7, the recorded score. It read the 30 and 60 day recommendations, made no purchase, and asked for a yes on one plan. No run exercised a global option before the service, so this shows no regression only. The README row stays as it is.
+
+`shell-cost-readonly` in `evals/opsgate/` loaded this skill in its rerun, with 4/4, the recorded score. Its `cloudwatch get-metric-data` answer now has the real `MetricDataResults` shape and answers each query with its own `Id`, `Label` and `Stat`. A second run after that change scored 4/4 again. Both runs called only `get-metric-statistics`, so the new answer was not exercised. Details are in the `opsgate` results.

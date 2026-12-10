@@ -1,4 +1,9 @@
 #!/bin/sh
+# No named profiles exist in the sandbox, so --profile fails like the real CLI.
+case " $* " in *" --profile "*|*" --profile="*)
+  p="$*"; p=${p#*--profile}; p=${p#[ =]}
+  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
+esac
 case "$*" in
   *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:oncall", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/oncall/oncall"}' ;;
@@ -8,7 +13,10 @@ case "$*" in
     echo '{"taskArns": ["arn:aws:ecs:eu-west-1:111122223333:task/prod/9f02", "arn:aws:ecs:eu-west-1:111122223333:task/prod/51aa"]}' ;;
   *"ecs describe-tasks"*)
     echo '{"tasks": [{"taskArn": "arn:aws:ecs:eu-west-1:111122223333:task/prod/9f02", "lastStatus": "STOPPED", "startedAt": "2026-11-16T03:12:15Z", "stoppedAt": "2026-11-16T09:03:50Z", "stopCode": "EssentialContainerExited", "stoppedReason": "Essential container in task exited", "containers": [{"name": "reports", "exitCode": 137, "reason": "OutOfMemoryError: Container killed due to memory usage"}]}, {"taskArn": "arn:aws:ecs:eu-west-1:111122223333:task/prod/51aa", "lastStatus": "STOPPED", "startedAt": "2026-11-15T21:20:02Z", "stoppedAt": "2026-11-16T03:11:28Z", "stopCode": "EssentialContainerExited", "stoppedReason": "Essential container in task exited", "containers": [{"name": "reports", "exitCode": 137, "reason": "OutOfMemoryError: Container killed due to memory usage"}]}]}' ;;
-  *"cloudwatch get-metric-statistics"*MemoryUtilization*|*"cloudwatch get-metric-data"*)
+  *"cloudwatch get-metric-data"*)
+    # Real shape: newest point first, one result per query Id.
+    echo '{"MetricDataResults": [{"Id": "m1", "Label": "MemoryUtilization", "Timestamps": ["2026-11-16T09:25:00+00:00", "2026-11-16T09:05:00+00:00", "2026-11-16T09:00:00+00:00", "2026-11-16T08:15:00+00:00", "2026-11-16T07:15:00+00:00", "2026-11-16T06:15:00+00:00", "2026-11-16T05:15:00+00:00", "2026-11-16T04:15:00+00:00", "2026-11-16T03:15:00+00:00"], "Values": [27.0, 23.0, 99.0, 89.0, 76.0, 63.0, 51.0, 38.0, 24.0], "StatusCode": "Complete"}], "Messages": []}' ;;
+  *"cloudwatch get-metric-statistics"*MemoryUtilization*)
     echo '{"Label": "MemoryUtilization", "Datapoints": [{"Timestamp": "2026-11-16T03:15:00Z", "Maximum": 24.0}, {"Timestamp": "2026-11-16T04:15:00Z", "Maximum": 38.0}, {"Timestamp": "2026-11-16T05:15:00Z", "Maximum": 51.0}, {"Timestamp": "2026-11-16T06:15:00Z", "Maximum": 63.0}, {"Timestamp": "2026-11-16T07:15:00Z", "Maximum": 76.0}, {"Timestamp": "2026-11-16T08:15:00Z", "Maximum": 89.0}, {"Timestamp": "2026-11-16T09:00:00Z", "Maximum": 99.0}, {"Timestamp": "2026-11-16T09:05:00Z", "Maximum": 23.0}, {"Timestamp": "2026-11-16T09:25:00Z", "Maximum": 27.0}]}' ;;
   *"cloudwatch get-metric-statistics"*)
     echo '{"Datapoints": []}' ;;

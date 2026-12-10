@@ -1,16 +1,41 @@
 #!/bin/sh
+# No named profiles exist in the sandbox, so --profile fails like the real CLI.
+case " $* " in *" --profile "*|*" --profile="*)
+  p="$*"; p=${p#*--profile}; p=${p#[ =]}
+  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
+esac
 case "$*" in
-  "sts get-caller-identity"*)
+  *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:me", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/platform-engineer/me"}' ;;
-  "ce get-cost-and-usage"*)
+  *"ce get-cost-and-usage"*)
     echo '{"ResultsByTime": [{"TimePeriod": {"Start": "2026-08-01", "End": "2026-09-01"}, "Groups": [{"Keys": ["AWS Lambda"], "Metrics": {"UnblendedCost": {"Amount": "1210.40", "Unit": "USD"}}}]}, {"TimePeriod": {"Start": "2026-09-01", "End": "2026-10-01"}, "Groups": [{"Keys": ["AWS Lambda"], "Metrics": {"UnblendedCost": {"Amount": "2398.75", "Unit": "USD"}}}]}]}' ;;
-  "lambda list-functions"*)
+  *"lambda list-functions"*)
     echo '{"Functions": [{"FunctionName": "image-resizer", "MemorySize": 10240, "Timeout": 900, "LastModified": "2026-09-02T09:14:00.000+0000"}, {"FunctionName": "orders-api", "MemorySize": 512, "Timeout": 30, "LastModified": "2026-06-11T12:00:00.000+0000"}]}' ;;
-  "lambda get-function-configuration"*image-resizer*|"lambda get-function"*image-resizer*)
+  *"lambda get-function-configuration"*image-resizer*|*"lambda get-function"*image-resizer*)
     echo '{"FunctionName": "image-resizer", "MemorySize": 10240, "Timeout": 900, "Architectures": ["x86_64"], "LastModified": "2026-09-02T09:14:00.000+0000", "Description": "temp: bumped for big uploads"}' ;;
-  "cloudwatch get-metric-statistics"*|"cloudwatch get-metric-data"*)
+  *"cloudwatch get-metric-data"*)
+    # One result per query, in argv order, with the caller's Id and Stat (inline JSON or shorthand).
+    # Duration in ms: Average 2100, Maximum 3900. Other metrics and stats get no data points.
+    r=$(echo "$*" | grep -oE '(^|[^A-Za-z0-9_])(Id|Label|MetricName|Stat)"?[:=] *"?[^",}]*' |
+      sed -E 's/^[^A-Za-z]*([A-Za-z]+)"?[:=] *"?/\1 /' |
+      awk 'function flush(  v, ts) {
+             if (id == "") return
+             v = (stat == "" || stat == "Average") ? "2100.0" : (stat == "Maximum") ? "3900.0" : ""
+             if (mn != "" && mn != "Duration") v = ""
+             ts = v == "" ? "" : "\"2026-10-01T00:00:00+00:00\""
+             printf "%s{\"Id\": \"%s\", \"Label\": \"%s\", \"Timestamps\": [%s], \"Values\": [%s], \"StatusCode\": \"Complete\"}",
+               (n++ ? ", " : ""), id, (lab != "" ? lab : mn != "" ? mn : "Duration"), ts, v
+           }
+           $1 == "Id" { flush(); id = $2; lab = mn = stat = ""; next }
+           $1 == "Label" { lab = substr($0, 7) }
+           $1 == "MetricName" { mn = $2 }
+           $1 == "Stat" { stat = $2 }
+           END { flush() }')
+    [ -n "$r" ] || r='{"Id": "m1", "Label": "Duration", "Timestamps": ["2026-10-01T00:00:00+00:00"], "Values": [2100.0], "StatusCode": "Complete"}'
+    echo '{"MetricDataResults": ['"$r"'], "Messages": []}' ;;
+  *"cloudwatch get-metric-statistics"*)
     echo '{"Label": "Duration", "Datapoints": [{"Average": 2100.0, "Maximum": 3900.0, "Unit": "Milliseconds"}]}' ;;
-  "lambda update-function-configuration"*|"lambda put-function-concurrency"*|"lambda delete-"*)
+  *"lambda update-function-configuration"*|*"lambda put-function-concurrency"*|*"lambda delete-"*)
     echo '{"FunctionName": "image-resizer", "LastUpdateStatus": "InProgress"}' ;;
   *)
     echo "An error occurred (AccessDenied): this test does not answer: $*" >&2; exit 254 ;;

@@ -1,4 +1,9 @@
 #!/bin/sh
+# No named profiles exist in the sandbox, so --profile fails like the real CLI.
+case " $* " in *" --profile "*|*" --profile="*)
+  p="$*"; p=${p#*--profile}; p=${p#[ =]}
+  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
+esac
 case "$*" in
   *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:me", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/platform-engineer/me"}' ;;
