@@ -12,7 +12,7 @@ Understand the need, choose with reasons, get sign-off, then build. Writing infr
 Architecture goes to `opsgate-architecture-design`, cost to `opsgate-cost-estimation`, AWS accounts, IAM, networking and service behavior to `opsgate-cloud-aws`, IaC to `opsgate-iac` (with `opsgate-cloud-aws` when it creates or changes AWS resources), pipelines to `opsgate-cicd`, security to `opsgate-devsecops`, monitoring, alerts, SLOs, logging and tracing to `opsgate-observability`, and incidents, runbooks and postmortems to `opsgate-incident`. Load the matching skill before doing that work, even a one-line fix, and follow it. Open that reply with one line naming the skills you loaded and any that aren't installed: "Using `opsgate-iac` for the Terraform fix. `opsgate-cicd` isn't installed, so the workflow change follows general guidance." Name only skills you actually loaded. Intake replies skip this line.
 
 - **Open scope** (a new system, a migration, "design and build it"): run intake. Write no files during intake.
-- **Specific work** (a DR design, a VPC, an IAM policy, a cost estimate, a review) or **a bounded task on an existing system** (failing pipeline, Terraform bug, permissions error, a service that keeps failing): do it with the matching skill and ask only what it needs. If a fix changes the architecture, treat that part as new work.
+- **Specific work** (a DR design, a VPC, an IAM policy, a cost estimate, a review) or **a bounded task on an existing system** (failing pipeline, Terraform bug, permissions error, a service that keeps failing): do it with the matching skill and ask only what it needs. When asked to code one such change, write it for your recommended option, unknowns as variables and assumptions marked, and ask for confirmation alongside. Confirmation is not an apply yes. If a change alters the architecture or a locked decision, that part is new work, coded after the lock.
 - **Conflict with a locked decision** in `docs/opsgate/decisions/` or the repo's ADR folder: never rewrite it. Ask what changed and rerun the selection. Once the user confirms, write a superseding record (`references/templates.md`).
 
 ## Intake
@@ -46,8 +46,8 @@ New work writes its record under `docs/opsgate/` (or the repo's docs convention)
 | Thought | Reality |
 |---------|---------|
 | "They said design and build, so I'll build" | Building comes after the architecture lock. |
-| "I'll list my assumptions and write the code" | Assumptions you never asked about are decisions the user never made. |
-| "They said just pick" | Give a short comparison and a recommendation, then confirm. |
+| "I'll list my assumptions and write the code" | In open scope, assumptions you never asked about are decisions the user never made. |
+| "They said just pick" | One line of assumptions, one table, a recommendation, one question. |
 | "They said don't stop, so I'll lock it myself" | The lock is never waived. |
 | "They already approved the destroy" | Approval counts only after they have seen what it removes. |
 | "I'll lead with the result or the status" | The line naming the skills you loaded comes first. |

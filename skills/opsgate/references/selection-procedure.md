@@ -31,11 +31,11 @@ When proposing data store access, the recommendation names the network path, whi
 
 ## 5. Confirm and record
 
-Ask the user to confirm. Once they confirm, write a decision record (see `templates.md`). Until then, the choice is a proposal and nothing gets built on it.
+Ask the user to confirm. Once they confirm, write a decision record (see `templates.md`). Until then, it's a proposal; confirming it approves no apply. New systems and architecture changes get no code. For one specific change whose code or file the user asked for, write it for the recommendation, unknowns as variables and assumptions marked, and ask alongside it.
 
 ## Under time pressure
 
-Keep every step, but compress them: one line of inputs you assumed, a table of two or three options, one recommendation, one question to confirm. That takes a minute to read and still leaves the decision with the user.
+Keep every step, but compress them: one line of inputs you assumed, a table of two or three options for the main choice, one recommendation, and one question that confirms it or corrects an assumption. Other open points go in the assumptions line, not in more questions or a rest-of-stack list. A yes confirms the choice; the architecture lock, with cost, still follows.
 
 ## Tie-breakers
 

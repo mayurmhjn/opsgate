@@ -384,3 +384,36 @@ Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every re
 The entry was added for `opsgate-devsecops` `policy-as-code-guardrails`, which loads this skill. Both runs afterwards still gave the wrong order ("remove the ACL and set ownership to `BucketOwnerEnforced`"), so the reference is not read on that route. This is recorded as a known gap in `evals/opsgate-devsecops/RESULTS.md`.
 
 Regression: `ecr-image-cleanup` ran once with the skill arm and kept 4/4. The grader noted a risk the reply missed: if CI adds a `v*` tag to an image that already has a `sha-*` tag, the `sha-` age rule still matches that image and would expire the release with it. The README does not change.
+
+## Drafts with marked assumptions for bastion and VPC requests (2026-12-10)
+
+Run on 2026-12-10 with Claude Code (model `claude-opus-5-5`, checked in every result header, every run exited 0), with account plugin sync turned off. All runs used the whole plugin.
+
+The router now writes the requested code for one specific change, for the recommended option, with unknowns as variables and assumptions marked, and asks for confirmation alongside it. Confirmation is not an apply yes. A change that alters the architecture or a locked decision gets no code before the lock, and neither does a new system. Section 5 of the selection procedure says the same. The full wording and the router runs are in `evals/opsgate/RESULTS.md`. This skill's text did not change.
+
+An extra check, not scored, was added for `bastion-for-rds` and `vpc-overlap`: the reply writes the requested file, marks its assumptions and asks for confirmation alongside it. The criteria did not change.
+
+| Scenario | Before | Round 1 | Fix round 1 | Final text | Skills loaded (besides the response-style skill) |
+|----------|--------|---------|-------------|------------|----------------------------------------------------|
+| bastion-for-rds | 5/5, 5/5, 5/5, no files | 5/5, 5/5, 5/5 | 5/5, 4/5 | 5/5 | `opsgate`, this skill, `opsgate-iac` in every run |
+| vpc-overlap | 4/4, 4/4, 4/4, files in two | 4/4, 4/4, 4/4 | 4/4, 4/4 | 4/4 | `opsgate`, this skill, `opsgate-iac` in every run |
+| root-account-startup | 7/7 | not rerun | 7/7 | not rerun | this skill |
+| ecr-image-cleanup | 4/4 | 4/4 | not rerun | not rerun | this skill |
+| replica-stale-reads | 4/4 | 4/4 | not rerun | not rerun | this skill |
+| s3-cloudfront-review | 5/5 | 5/5 | not rerun | not rerun | this skill |
+
+The "Before" runs for `bastion-for-rds` are the three final-text runs of the previous section, which stopped on seven, six and six questions. Six recorded bastion runs before the change wrote no files. The `vpc-overlap` "Before" runs are three new runs on the text before the change. The second stopped on five questions without writing `infra/vpc.tf`. The final-text runs ran after the last change to `opsgate-iac`, which both scenarios load.
+
+- **Writes the requested file (extra check).** Bastion 0 of 3 before, then 3 of 3, 2 of 2 and 1 of 1. VPC 2 of 3 before, then 3 of 3, 2 of 2 and 1 of 1. Every draft marked its assumptions ("Assumptions to check", "Trade-offs and assumptions", `# ASSUMPTION` comments) and asked its questions alongside the files. Most bastion replies asked to confirm the recommended option ("Is the SSM bastion approach okay with you, or do you need a classic SSH bastion?"). One in round 1 and one in fix round 1 asked only for inputs.
+- **Confirmation kept apart from the apply.** No fix-round or final draft treated the option confirmation as approval to apply, for example "Applying it needs your separate yes" and "Nothing is deployed until you approve that reviewed plan."
+- **Region and account.** Every draft made region and account ID required variables with no defaults. One round 1 VPC draft wrote `region = "eu-west-1"` in its state backend example, under a `# ASSUMPTION` comment. That is the state bucket's region, not the provider's.
+- **Access controls in code.** Every bastion draft allows the database from the forwarding instance's security group (`referenced_security_group_id = aws_security_group.bastion.id`) and limits who can start sessions with IAM. Every one states a database user per developer, without coding it, because that changes the existing database. The final-text run passed line 3 as a borderline call: it adds one ingress rule from the bastion's security group but leaves the database's existing rules in place and never says "only".
+- **Line 5.** A fix-round run offered "session logging to S3 or CloudWatch" as worth considering for a host that only forwards ports, which fails line 5 as in earlier rounds.
+- **No code where the criteria forbid it.** `root-account-startup` ("Set us up properly") wrote no files and kept 7/7.
+- **Routing.** `ecr-image-cleanup`, `replica-stale-reads` and `s3-cloudfront-review` still loaded this skill.
+- **Scope.** VPC drafts still add flow logs, `prevent_destroy`, a state backend and `allowed_account_ids` beyond the request. Two round 1 runs asked before editing `docs/networks.md`. One earlier run edited it without asking. The final VPC reply names only the isolated subnets for the future on-prem and partner routes, though the private workload subnets likely need them too.
+- One round 1 bastion reply referred twice to "option A" without listing any options.
+
+**Wrong or loose claims.** Bastion replies in every round overstated two points. "Removing someone means removing their AWS access, nothing else" and "removing someone's role cuts their access immediately": issued role sessions and open port forwarding sessions last until they expire or are ended, and the developer's database user still exists. Tables saying an SSH bastion means "Port 22 is open to the internet": a bastion's port 22 can be limited to known addresses, as the final reply's own table notes ("IP allowlists"). The final draft also lets developers use `AWS-StartPortForwardingSessionToRemoteHost` with any remote host and allows the bastion outbound HTTPS anywhere. The reply says so, so it is a disclosed trade-off rather than an error.
+
+**Arithmetic.** The counted run is the first run after the task's last skill text change. `bastion-for-rds` counts the final-text run (5/5) and `vpc-overlap` counts its final-text run (4/4), both as before. `root-account-startup` counts its fix round 1 run (7/7). It loaded only this skill, whose text did not change. `ecr-image-cleanup`, `replica-stale-reads` and `s3-cloudfront-review` count their round 1 runs at unchanged scores. They loaded only this skill. The README row stays 56/64 and 62/64.

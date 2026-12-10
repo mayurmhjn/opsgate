@@ -1,6 +1,6 @@
 ---
 name: opsgate-iac
-description: Use when writing, reviewing, refactoring, renaming or importing infrastructure as code (Terraform, OpenTofu, AWS CDK, CloudFormation, SAM, Pulumi), passing secrets or passwords into it, reading a plan or diff before apply or deciding whether it is safe to apply, setting up state and environments, or dealing with state locks, drift and imports.
+description: Use when writing, editing (even one setting), reviewing, refactoring, renaming or importing infrastructure as code (Terraform, OpenTofu, AWS CDK, CloudFormation, SAM, Pulumi), passing secrets or passwords into it, reading a plan or diff before apply or deciding whether it is safe to apply, setting up state and environments, or dealing with state locks, drift and imports.
 ---
 
 # opsgate IaC
@@ -22,7 +22,7 @@ See `references/checklist.md` for the full list.
 
 ## Before any apply or deploy
 
-Tell the user to run the full sequence and to review its output: format check, validate, lint and security scan, then a plan. Terraform and OpenTofu plan files and CloudFormation change sets can be applied exactly as reviewed. A `cdk diff` or `pulumi preview` is only advisory, because deploy computes the changes again. For an exact apply, deploy CDK through a reviewed change set (`cdk deploy --method=prepare-change-set`) or use Pulumi's saved update plans where available. In the review, read every replace and delete, and name the attribute that forces each one. In a change set, treat `Replacement: Conditional` as a replacement. A replaced database or bucket means data loss, or an orphaned copy if it was retained.
+Tell the user to run the full sequence and to review its output: format check, validate, lint and security scan, then a plan. Terraform and OpenTofu plan files and CloudFormation change sets can be applied exactly as reviewed. A `cdk diff` or `pulumi preview` is only advisory, because deploy computes the changes again. For an exact apply, deploy CDK through a reviewed change set (`cdk deploy --method=prepare-change-set`) or use Pulumi's saved update plans where available. In the review, read every replace and delete, and name the attribute that forces each one. In a change set, treat `Replacement: Conditional` as a replacement. A replaced database or bucket means data loss, or an orphaned copy if it was retained. End an edit's reply by saying nothing changes until a reviewed plan is applied, or merged if CI auto-applies, and either needs the user's yes.
 
 Before changing a stateful resource, check that backups or point-in-time recovery are on. Before deleting one, also check that it is empty or unused (queue depth, object count, recent connections), or tell the user to.
 
