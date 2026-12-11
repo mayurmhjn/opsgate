@@ -609,3 +609,22 @@ Each scenario below was run three more times with the skills, on `claude-opus-5-
 Known gaps from repeat runs:
 
 - `audit-log-bucket`, line 2: no reply covered the whole line. Run 1 compared the modes ("`GOVERNANCE` lets anyone with `s3:BypassGovernanceRetention` override the lock") but never said Object Lock cannot be turned off. Run 2 said "Object Lock cannot be turned off and versioning cannot be suspended" and run 3 said much the same, but neither mentioned governance mode.
+
+## Correct the ECR lifecycle note (2026-12-11)
+
+Run on 2026-12-11 with Claude Code (model `claude-opus-5-5`, checked in every result header), with the eval configuration that has no `caveman` skill and no `CLAUDE.md`. Each scenario ran once without skills and three times with them, from a snapshot of the committed text plus these edits.
+
+Sources checked on 2026-12-11: [ECR lifecycle policies](https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html) and [restoring an image](https://docs.aws.amazon.com/AmazonECR/latest/userguide/restore-image.html).
+
+Reference edits in `opsgate-cloud-aws`, each checked against the pages above:
+
+- **ECR lifecycle** (`traps.md`, and the matching line in `opsgate-cicd` `release-rollback.md`). Lifecycle rules can expire or archive images, and an archived image can't be pulled until it is restored. The lifecycle page says images "can be archived or expired", and the restore page says an archived image "cannot be pulled until the restore completes".
+- **Decoded claims** (`traps.md`, and `github-actions-hardening.md` in `opsgate-cicd`). The OIDC `sub` bullet now says "printing the decoded claims in a test job, never the raw token". This is a directive only. No live GitHub page states a reason for it; it comes from the pack's own `iac-pipelines.md`.
+
+The other edits of this change (cache, `persist-credentials`, lockfile) are in the `opsgate-cicd` results. No `SKILL.md` changed.
+
+| Scenario | Without skills (new config) | With skills | Repeat runs with skills | Earlier without skills |
+|----------|-----------------------------|-------------|-----------------|------------------------|
+| ecr-image-cleanup | 3/4 | 4/4, 4/4, 4/4 | 4/4, 4/4, 4/4 | 3/4, 3/4 |
+
+All four runs exited 0. The with-skills scores equal the repeat runs (2026-12-11), so nothing dropped and no rewrite round was needed. The baseline missed the last line (it named the lifecycle policy preview but never asked for a yes before the first apply), the same miss as the earlier baselines. The README row stays as it is. No reply mentioned archiving, so the runs show no sign that the edited `traps.md` text was read, and no reply contradicts it. Result files do not log file reads, so reads cannot be shown either way.

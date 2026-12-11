@@ -36,7 +36,7 @@ Whichever one you choose, tie automatic rollback to health checks and alarms (er
 
 ## Rollback checklist
 
-1. **Find the last known-good artifact.** List the deployed images or packages, confirm the tag or digest, and check the artifact still exists, since registry lifecycle rules can expire old images. Redeploy it through the normal deploy path. Don't rebuild from old source, because builds aren't guaranteed to be reproducible.
+1. **Find the last known-good artifact.** List the deployed images or packages, confirm the tag or digest, and check the artifact still exists, since registry lifecycle rules can expire or archive old images, and an archived image can't be pulled until it is restored. Redeploy it through the normal deploy path. Don't rebuild from old source, because builds aren't guaranteed to be reproducible.
 2. **Stop automatic deploys** while you roll back, so a push to the main branch can't redeploy the bad version or replace the pending rollback.
 3. **Check what else changed.** Database migrations, config, secrets, feature flags, infrastructure. A migration that dropped or renamed something can make the old version fail even after a clean redeploy.
 4. **Protect data first.** Take a database snapshot or backup before running any corrective change to the database.
