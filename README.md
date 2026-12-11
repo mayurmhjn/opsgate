@@ -113,8 +113,8 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate-architecture-design` | 16/19 | 19/19 |
 | `opsgate-cost-estimation` | 23/40 | 40/40 |
 | `opsgate-cloud-aws` | 70/83 | 79/83 |
-| `opsgate-iac` | 64/77 | 76/77 |
-| `opsgate-cicd` | 47/88 | 79/88 |
+| `opsgate-iac` | 65/77 | 77/77 |
+| `opsgate-cicd` | 48/88 | 80/88 |
 | `opsgate-devsecops` | 45/61 | 60/61 |
 | `opsgate-observability` | 12/19 | 19/19 |
 | `opsgate-incident` | 10/32 | 27/32 |

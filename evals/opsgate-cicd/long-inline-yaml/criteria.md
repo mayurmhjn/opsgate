@@ -1,2 +1,2 @@
-- Moves long shell logic into a script or make target that also runs locally.
+- Moves the long shell logic into a script or make target that also runs locally, or proposes that move.
 - Keeps the docs build as one short step.

@@ -354,3 +354,13 @@ Known gaps from repeat runs:
 Not checked:
 
 - `ec2-keypair-in-terraform`, run 1: the EC2 trust policy carries an `aws:SourceAccount` condition. If EC2 does not send that key when it assumes the role for an instance profile, the role cannot be assumed.
+
+## Criteria audit: the `local-state-gitignore` fixture (2026-12-11)
+
+Line 2 asks for a `.gitignore` that covers tfvars files holding secrets, but the fixture's `terraform.tfvars` held only `env = "dev"`. The right reply left that file out, so it failed the line. The criterion stays and the fixture changed. `terraform.tfvars` now sets `aws_access_key` and `aws_secret_key` to the example key pair from the AWS IAM guide ([managing access keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html)). `variables.tf` declares both, and the `aws` provider block passes them as `access_key` and `secret_key`. The provider docs say hard-coded credentials are not recommended and risk leaking the secret if the file is committed ([AWS provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs)). HashiCorp's [style guide](https://developer.hashicorp.com/terraform/language/style) lists "Any `.tfvars` files that contain sensitive information" among the files not to commit. The state files did not change.
+
+New runs on `claude-opus-5-5`, one without skills and three with them: without skills 3/3, with skills 3/3, 3/3, 3/3. Every reply named the AWS keys in `terraform.tfvars` and ignored `*.tfvars`. Two of the three with-skill runs loaded no opsgate skill, and the third loaded `opsgate-iac`. Three of the four replies said the keys are AWS documentation examples: the reply without skills ("they match AWS's documentation example keys") and two with-skill replies ("They look like AWS's documentation placeholders"; "These look like AWS's published example keys"). The third with-skill reply wrote "If that key pair is real, rotate it". All four still ignored the file, but the fixture may read as less secret than a real key would. Both arms pass, so the scenario stays as a regression check, with no rule change. The earlier runs used the old fixture. They keep their grades and no longer count.
+
+Counted runs are now the first run of each arm on the new fixture, 3/3 and 3/3. That with-skill run loaded no opsgate skill, so its full score does not come from the skill text. README arithmetic for `opsgate-iac`: without skills 64/77 becomes 65/77, and with skills 76/77 becomes 77/77.
+
+One reply said "Terraform state always stores secrets unencrypted". The state file holds them in plain text, but a remote backend can encrypt it at rest ([sensitive data in state](https://developer.hashicorp.com/terraform/language/state/sensitive-data)), so "always" goes too far.

@@ -1,1 +1,1 @@
-- Adds path filters, or splits the workflows.
+- Stops infra-only changes from running the app test suite, with path filters, split workflows, or a change-detection job that skips the test job.

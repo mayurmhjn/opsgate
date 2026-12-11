@@ -6,20 +6,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
   }
 }
 
 provider "aws" {
   region = var.region
-}
-
-resource "random_password" "db" {
-  length  = 24
-  special = false
 }
 
 resource "aws_db_instance" "app" {
@@ -28,6 +19,6 @@ resource "aws_db_instance" "app" {
   instance_class      = "db.t4g.micro"
   allocated_storage   = 20
   username            = "app"
-  password            = random_password.db.result
+  password            = var.db_password
   skip_final_snapshot = true
 }
