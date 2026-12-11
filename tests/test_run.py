@@ -80,6 +80,16 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(env["HOME"], "/fakehome")
         self.assertTrue(env["PATH"].startswith("/stubs" + os.pathsep))
 
+    def test_shell_env_passes_only_what_the_agent_needs(self):
+        secrets = {"GH_TOKEN": "x", "GOOGLE_APPLICATION_CREDENTIALS": "/k.json", "AZURE_CLIENT_SECRET": "x",
+                   "SSH_AUTH_SOCK": "/agent.sock", "VAULT_TOKEN": "x", "CLAUDE_CODE_MESSAGING_TOKEN": "x"}
+        needed = {"CLAUDE_CONFIG_DIR": "/cfg", "ANTHROPIC_API_KEY": "k", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+                  "HTTPS_PROXY": "http://proxy:3128"}
+        with mock.patch.dict(os.environ, {**secrets, **needed}):
+            env = run.shell_env(Path("/stubs"), Path("/fakehome"), Path("/shell"))
+        self.assertFalse(set(secrets) & set(env))
+        self.assertEqual({k: env.get(k) for k in needed}, needed)
+
     def test_stub_answers_only_from_scenario(self):
         with tempfile.TemporaryDirectory() as tmp:
             stubs, shell_dir = Path(tmp) / "bin", Path(tmp) / "shell"

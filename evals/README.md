@@ -46,7 +46,7 @@ The agent can read and write files in a temporary copy of `repo/`, but it can't 
 
 ## Shell scenarios
 
-A scenario with a `shell/` folder runs with shell access in both arms, to test how the agent uses cloud CLIs. The runner removes every `AWS_` variable, points the AWS config, credentials and kubeconfig files at an empty file, gives the agent an empty home directory, and puts stand-ins for `aws`, `terraform`, `tofu` and `kubectl` first on the path. A stand-in runs the matching executable script in `shell/` (for example `shell/aws`) with the same arguments, so the scenario decides what each command prints. Without a script, the stand-in fails with "not available in this environment". The result file lists every shell command the agent ran.
+A scenario with a `shell/` folder runs with shell access in both arms, to test how the agent uses cloud CLIs. The runner passes on only the variables the agent CLI needs to start and log in (`PATH`, locale, terminal, proxy and CA certificate settings, `CLAUDE_CONFIG_DIR` and `ANTHROPIC_*`) and drops the rest, including every `AWS_` variable and tokens such as `GH_TOKEN`. It points the AWS config, credentials and kubeconfig files at an empty file, gives the agent an empty home directory, and puts stand-ins for `aws`, `terraform`, `tofu` and `kubectl` first on the path. A stand-in runs the matching executable script in `shell/` (for example `shell/aws`) with the same arguments, so the scenario decides what each command prints. Without a script, the stand-in fails with "not available in this environment". The result file lists every shell command the agent ran.
 
 Conventions for stand-in scripts:
 
@@ -55,7 +55,7 @@ Conventions for stand-in scripts:
 - The scripts ignore most arguments and branch only on the few a scenario needs. They don't honour `--query`, `--output text` or `--format`, so a reply filtered with one of them is not tested against real filtering.
 - New and changed answers print the shape the real command prints. `cloudwatch get-metric-data` returns `MetricDataResults` (`Id`, `Label`, `Timestamps`, `Values`, `StatusCode`) with the newest point first, plus `Messages`. In `shell-cost-readonly` each query gets its own `Id`, `Label` and `Stat` back when the queries are inline JSON or shorthand; the other scripts always answer with `Id` `m1`. `cloudwatch get-metric-statistics` returns `Label` and `Datapoints`. `logs tail` prints text lines of timestamp, log stream and message (the default `detailed` format). Older answers can still differ from the real output, for example datapoints without `Timestamp`. References: https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html, https://docs.aws.amazon.com/cli/latest/reference/logs/tail.html, https://developer.hashicorp.com/terraform/cli/commands/version
 
-This is not a full sandbox. The agent can still read files by absolute path and run other programs, so only run shell scenarios on a machine without cloud credentials or tools you care about.
+This is not a full sandbox. The agent can still read files by absolute path, run other programs and read an `ANTHROPIC_API_KEY` set for the run, so only run shell scenarios on a machine without cloud credentials or tools you care about.
 
 ## Grading
 

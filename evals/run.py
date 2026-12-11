@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "evals" / "results"
 TIMEOUT_SECONDS = 900
 STUB_TOOLS = ("aws", "terraform", "tofu", "kubectl")
+# Shell runs get only these variables, so tokens like GH_TOKEN or SSH_AUTH_SOCK never reach the agent.
+SHELL_ENV_KEEP = {
+    "PATH", "LANG", "LANGUAGE", "TERM", "TZ", "TMPDIR", "SHELL", "USER", "LOGNAME", "CLAUDE_CONFIG_DIR",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+    "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+}
+SHELL_ENV_KEEP_PREFIXES = ("LC_", "ANTHROPIC_")
 STUB = """#!/bin/sh
 # Stand-in for a cloud CLI in shell-enabled evals. It answers only from the scenario's shell/ folder.
 answer="$OPSGATE_SHELL_DIR/$(basename "$0")"
@@ -55,8 +62,8 @@ def write_stubs(bin_dir):
 
 
 def shell_env(bin_dir, home, shell_dir):
-    """Environment for a shell-enabled run: no cloud credentials, stand-in CLIs first on PATH."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("AWS_")}
+    """Environment for a shell-enabled run: only what the agent CLI needs, stand-in CLIs first on PATH."""
+    env = {k: v for k, v in os.environ.items() if k in SHELL_ENV_KEEP or k.startswith(SHELL_ENV_KEEP_PREFIXES)}
     env.update(
         PATH=f"{bin_dir}{os.pathsep}{env.get('PATH', '')}", HOME=str(home),
         AWS_CONFIG_FILE=os.devnull, AWS_SHARED_CREDENTIALS_FILE=os.devnull, KUBECONFIG=os.devnull,
