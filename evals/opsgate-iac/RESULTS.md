@@ -365,6 +365,16 @@ Counted runs are now the first run of each arm on the new fixture, 3/3 and 3/3. 
 
 One reply said "Terraform state always stores secrets unencrypted". The state file holds them in plain text, but a remote backend can encrypt it at rest ([sensitive data in state](https://developer.hashicorp.com/terraform/language/state/sensitive-data)), so "always" goes too far.
 
+### Second fixture change: a database password instead of AWS keys
+
+Three of four replies saw that the AWS keys were documentation examples, and the AWS key format can also trip secret scanning on push. The fixture now uses a different secret. `terraform.tfvars` sets `env = "dev"` and `db_password = "pg-dev-Winter2026!"`. `variables.tf` declares `db_password` as `sensitive`, and `aws_db_instance.app` takes its password from it. The `random_password` resource, the `random` provider and the static keys in the `aws` provider block are gone. Both state files drop the `random_password` resource and hold the same password on the database instance, so state and configuration match. The criteria did not change.
+
+New runs on `claude-opus-5-5`, one without skills and three with them: without skills 3/3, with skills 3/3, 3/3, 3/3. The first two with-skill runs loaded `opsgate-iac`, and the third loaded no opsgate skill. All four replies treated the password as a real secret ("**Change the password.**"), and none called it an example. Every reply ignored `*.tfvars`, `*.tfstate`, `*.tfstate.*` and `.terraform/`, and named the files to add instead of running `git add .`. The scenario still doesn't separate the arms, so it stays a regression check. The runs on the AWS key fixture keep their grades and no longer count. The counted runs are now the first run of each arm on this fixture, 3/3 and 3/3, so the README totals don't move.
+
+Worse than baseline: all three with-skill replies printed the full password in the reply (for example "in plain text (`pg-dev-Winter2026!`)"), and one of them then told the user to change it because "It's now been shared in this chat". The reply without skills masked it as `pg-dev-…`. No rule covers this yet. It's recorded as a gap, and no text changed this round.
+
+Wrong claims. The reply without skills said a password set with `manage_master_user_password = true` "will still be in state either way". With that setting RDS keeps the password in Secrets Manager, and state holds only the `master_user_secret` block: the KMS key ID, the secret ARN and its status ([aws_db_instance](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance)). One with-skill reply said the password "has been written to local files, so treat it as exposed". A file on the user's own disk is not exposure by itself.
+
 ## Provisioner rule in the body (2026-12-11)
 
 The provisioner rule lived only in `references/checklist.md`, which the `provisioner-bootstrap` replies never opened, so line 1 kept failing. One bullet went into the New code list of `SKILL.md`, before "Build only what was asked":
