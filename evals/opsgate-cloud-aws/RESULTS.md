@@ -565,7 +565,7 @@ Two versions were tried, and the second is the final text:
 
 Counting rule: runs 1 to 3 ran on the longer sentence, which is not the final text. The first run on the final text counts, `audit-log-bucket` run 4, 4/4, the same as the counted 4/4 before. The `dns-cutover` rerun counts its first run, which loaded only `opsgate-iac` and scored 2/3 (counted before: 3/3). The README row for `opsgate-cloud-aws`, with skills: 14 of 15 for the counted scenarios, minus 1 for `dns-cutover`, gives 13/15, so 66/68 plus 13/15 gives 79/83. The baseline stays 70/83.
 
-`dns-cutover` ran twice on the final text of the checklist line "In Terraform, aliases have no TTL you set" and scored 2/3 and 2/3. Run 1 loaded only `opsgate-iac` and run 2 loaded both skills. Both repeated the wrong claim that changing the record type replaces the record and leaves a gap, which the older rule text did not stop either. The T11 standalone runs (3/3 and 2/3, only this skill installed) now have a row in the scores table; they are not counted in the README.
+`dns-cutover` ran twice on the final text of the checklist line "In Terraform, aliases have no TTL you set" and scored 2/3 and 2/3. Run 1 loaded only `opsgate-iac` and run 2 loaded both skills. Both repeated the wrong claim that changing the record type replaces the record and leaves a gap, which the older rule text did not stop either. The `dns-cutover` standalone runs from the cross-zone and DNS cutover section (2026-12-10), scored 3/3 and 2/3 with only this skill installed, now have a row in the scores table; they are not counted in the README.
 
 Wrong or loose claims in the audit replies (known model priors; the text this round added is not about any of them):
 

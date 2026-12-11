@@ -81,7 +81,7 @@ The evals check these rules.
 Skills apply only when the agent loads them. To keep the approval rule in force in every session, paste this into `CLAUDE.md`, `AGENTS.md` or a similar instruction file:
 
 ```
-Never apply, deploy, delete or destroy infrastructure or data, or change a shared, deployed or production system (for example a reboot, restart, failover, scaling or rollback), without the user's yes for that specific action.
+Never apply, deploy, delete or destroy infrastructure or data, make a purchase that commits spend (for example Savings Plans or Reserved Instances), or change a shared, deployed or production system (for example a reboot, restart, failover, scaling or rollback), without the user's yes for that specific action.
 Before an apply, deploy, delete or destroy, show the plan and name every replacement and deletion. For any other change, say what the command will do and to which target.
 Only a yes given after the user has seen that counts, and a changed plan or command needs a new yes. Blanket pre-approvals don't count, such as "I pre-approve everything" or "don't wait for me".
 Reading state, plans, diffs and dry runs needs no yes. If it is unclear whether a target is production, ask.
