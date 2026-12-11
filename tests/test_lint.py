@@ -212,6 +212,47 @@ class LintTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(lint.main(["--max-age-days", "365", str(self.root)]), 1)
 
+    def write(self, rel, text):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def test_credential_shapes_reported_without_the_value(self):
+        key_id = "AKIA" + "IOSFODNN7EXAMPLE"
+        secret = "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY"
+        self.write("evals/iac/s/repo/terraform.tfvars", f'env = "dev"\naws_access_key = "{key_id}"\naws_secret_key = "{secret}"\n')
+        self.write("skills/x/references/keys.md", "-----BEGIN RSA " + "PRIVATE KEY-----\n")
+        self.write("README.md", "token: ghp_" + "a" * 36 + "\n")
+        problems = lint.check_secrets(self.root)
+        self.assertEqual(sorted(problems), [
+            "README.md:1: looks like a GitHub token",
+            "evals/iac/s/repo/terraform.tfvars:2: looks like an AWS access key ID",
+            "evals/iac/s/repo/terraform.tfvars:3: looks like an AWS secret access key",
+            "skills/x/references/keys.md:1: looks like a private key",
+        ])
+        self.assertFalse(any(key_id in p or secret in p for p in problems))
+
+    def test_synthetic_and_ignored_values_pass(self):
+        self.write("evals/a/prompt.md", "AWS_ACCESS_KEY_ID=AKIA_EVAL_FAKE_0001 AWS_SECRET_ACCESS_KEY=eval-fake-secret-not-a-real-key-0001\n")
+        self.write("evals/a/repo/terraform.tfvars", 'db_password = "pg-dev-Winter2026!"\n')
+        self.write("evals/results/a/s/skill.md", "AKIA" + "IOSFODNN7EXAMPLE\n")
+        self.write(".venv/lib/x.py", "AKIA" + "IOSFODNN7EXAMPLE\n")
+        self.write(".planning/notes.md", "AKIA" + "IOSFODNN7EXAMPLE\n")
+        self.assertEqual(lint.check_secrets(self.root), [])
+
+    def test_workflows_and_root_dotfiles_are_scanned(self):
+        self.write(".github/workflows/deploy.yml", "key: AKIA" + "IOSFODNN7EXAMPLE\n")
+        self.write(".env.example", "AKIA" + "IOSFODNN7EXAMPLE\n")
+        self.assertEqual(lint.check_secrets(self.root), [
+            ".env.example:1: looks like an AWS access key ID",
+            ".github/workflows/deploy.yml:1: looks like an AWS access key ID",
+        ])
+
+    def test_main_fails_on_a_credential(self):
+        self.write("evals/a/prompt.md", "AKIA" + "IOSFODNN7EXAMPLE\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(lint.main([str(self.root)]), 1)
+
     def test_main_exit_codes(self):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(lint.main([str(self.root)]), 0)

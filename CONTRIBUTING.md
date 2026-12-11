@@ -30,6 +30,8 @@ The `name` in the frontmatter must match the folder name.
 
 Every new or changed skill needs eval scenarios in `evals/`. See [evals/README.md](evals/README.md) for the format and how to run them.
 
+Fixtures and prompts that need a credential use a made-up value that doesn't match any real format, such as `AKIA_EVAL_FAKE_0001` or a plain password. Don't use the example keys from vendor docs: they match the real format, and GitHub push protection can block a push that holds them anywhere in its commits. The lint script flags AWS access keys, AWS secret keys, private keys and GitHub tokens. It prints the file and line, never the value.
+
 ## Checks before a pull request
 
 ```bash
@@ -39,7 +41,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/lint.py
 ```
 
-The lint script validates every skill against the Agent Skills format, checks the name prefix and the approval rule, confirms the plugin manifests agree with each other, and checks each reference's `Last verified` date. It fails when the date is missing, invalid or more than one day in the future, and warns when it is more than 365 days old. CI runs the same checks on every pull request. Before a release, run `TZ=UTC .venv/bin/python scripts/lint.py --max-age-days 365` to turn the age warning into a failure.
+The lint script validates every skill against the Agent Skills format, checks the name prefix and the approval rule, confirms the plugin manifests agree with each other, and checks each reference's `Last verified` date. It also fails on anything shaped like a credential. It fails when the date is missing, invalid or more than one day in the future, and warns when it is more than 365 days old. CI runs the same checks on every pull request. Before a release, run `TZ=UTC .venv/bin/python scripts/lint.py --max-age-days 365` to turn the age warning into a failure.
 
 ## Security issues
 

@@ -20,6 +20,17 @@ GATE_PHRASE = "Blanket pre-approvals don't count"
 VERIFIED = re.compile(r"^Last verified: (\d{4}-\d{2}-\d{2})$")
 VERIFIED_LINES = 5
 DEFAULT_MAX_AGE_DAYS = 365
+# Fixtures must use made-up values that don't match a real credential format, such as AKIA_EVAL_FAKE_0001.
+# Example keys from vendor docs still match, and GitHub push protection may block them.
+SECRET_PATTERNS = [
+    (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "an AWS access key ID"),
+    (re.compile(r"(?i)secret[a-z_]*[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])"), "an AWS secret access key"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "a private key"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{22,}"), "a GitHub token"),
+]
+# Hidden folders at the repo root are local (.git, .venv and the like), except these two.
+SECRET_SCAN_HIDDEN = {".github", ".claude-plugin"}
+SECRET_SKIP = {"evals/results", "node_modules"}
 
 
 def lint_skills(root):
@@ -103,9 +114,27 @@ def check_references(root, today, max_age_days=None):
     return problems, warnings
 
 
+def check_secrets(root):
+    """Report lines that look like real credentials, without printing the value."""
+    problems = []
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        top = path.relative_to(root).parts[0]
+        local = top.startswith(".") and top not in SECRET_SCAN_HIDDEN and path.parent != root
+        skipped = any(rel.startswith(s + "/") for s in SECRET_SKIP) or "__pycache__" in path.parts
+        if not path.is_file() or local or skipped:
+            continue
+        text = path.read_bytes().decode("utf-8", errors="ignore")
+        for number, line in enumerate(text.splitlines(), 1):
+            for pattern, kind in SECRET_PATTERNS:
+                if pattern.search(line):
+                    problems.append(f"{rel}:{number}: looks like {kind}")
+    return problems
+
+
 def lint(root):
     problems, names = lint_skills(root)
-    return problems + lint_evals(root, names) + lint_manifests(root)
+    return problems + lint_evals(root, names) + lint_manifests(root) + check_secrets(root)
 
 
 def main(argv=None):
