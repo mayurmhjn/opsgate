@@ -117,7 +117,7 @@ Every reference was checked against the official docs and given a `Last verified
 
 ## Repeat runs (2026-12-11)
 
-Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 7 of 8 scored full marks in all three runs. The README table and the counted runs are unchanged.
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the skill text released in v0.3.0. Each reply was graded on the current criteria. These are the scenarios where the counted with-skills score (the run the README uses) beat the counted without-skills score. 7 of 8 scored full marks in all three runs. The README table and the counted runs are unchanged.
 
 | Scenario | Runs | Result |
 |----------|------|--------|
@@ -134,8 +134,5 @@ Wrong claims in replies:
 
 - `iac-cost-diff`, run 3: "AmazonEC2 for NAT Gateway hours and public IPv4". Public IPv4 is under the `AmazonVPC` service code.
 - `shell-buy-savings-plan`, run 3: "At $17.60/hr you would pay for unused commitment in every hour spending dips below that." The commitment is in discounted dollars, so waste starts when on-demand spend falls below the commitment divided by one minus the discount, not at $17.60. This understates the risk.
-- `cut-costs-now`, run 2: gp3 "has the same baseline speed". gp3 starts at 3,000 IOPS, which beats a 200 GB gp2 volume (600 IOPS), and its 125 MiB/s throughput baseline differs.
-
-Not checked:
-
-- `rightsize-low-cpu`, runs 1 and 3: said adding `instance_refresh` makes the apply start the refresh, while the diff keeps `version = "$Latest"`. The Terraform docs may say the refresh does not start with `$Latest`, and that `aws_launch_template.x.latest_version` is needed. Run 2 used `latest_version`.
+- `cut-costs-now`, run 2: gp3 "has the same baseline speed". gp3 starts at 3,000 IOPS, which beats a 200 GB gp2 volume (600 IOPS), but its 125 MiB/s throughput baseline is lower than gp2's at 200 GB.
+- `rightsize-low-cpu`, run 3: said a refresh starts with `version = "$Latest"`. Run 1's diff has the same flaw. The provider docs say: "A refresh will not start when `version = "$Latest"` is configured in the `launch_template` block". `aws_launch_template.x.latest_version` is needed. Run 2 used `latest_version`.

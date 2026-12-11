@@ -140,7 +140,7 @@ One skill-arm run, `claude-opus-5-5`, exit 0: loaded `caveman` only, 2/2. The re
 
 ## Repeat runs (2026-12-11)
 
-Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 3 of 5 scored full marks in all three runs. The README table and the counted runs are unchanged.
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the skill text released in v0.3.0. Each reply was graded on the current criteria. These are the scenarios where the counted with-skills score (the run the README uses) beat the counted without-skills score. 3 of 5 scored full marks in all three runs. The README table and the counted runs are unchanged.
 
 | Scenario | Runs | Result |
 |----------|------|--------|

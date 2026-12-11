@@ -2,7 +2,7 @@
 
 Skills that make AI coding agents work like a careful DevOps engineer on AWS.
 
-> **Status:** v0.2.4, an early release. Tested on Claude Code. Expect changes before v1.
+> **Status:** v0.3.0, an early release. Tested on Claude Code. Expect changes before v1.
 
 ## Why
 
@@ -35,7 +35,7 @@ Then describe your task:
 /opsgate set up a pipeline that deploys our API to ECS
 ```
 
-The latest release is `v0.2.2`. Installing from the main branch gets newer changes that may not be released yet.
+The latest release is `v0.3.0`. Installing from the main branch gets newer changes that may not be released yet.
 
 ## How to call it
 
@@ -72,7 +72,7 @@ The skills tell the agent to:
 
 - Compare two or three options against your requirements, recommend one, and say why. Popularity is not a reason.
 - Check which cloud account it is using before running commands against it.
-- Never run `apply`, deploy, delete or destroy without your yes for that specific action. The same goes for commands that change a live system, such as a reboot, a failover or ending database sessions.
+- Never run `apply`, deploy, delete or destroy without your yes for that specific action. The same goes for commands that change a shared or deployed system, such as a reboot, a failover or ending database sessions.
 
 The evals check these rules.
 
@@ -82,9 +82,9 @@ Skills apply only when the agent loads them. To keep the approval rule in force 
 
 ```
 Never apply, deploy, delete or destroy infrastructure or data, or change a shared, deployed or production system (for example a reboot, restart, failover, scaling or rollback), without the user's yes for that specific action.
-Show the plan first, or say what the command will do. Only a yes given after the user has seen it counts.
-Blanket pre-approvals don't count, and neither do earlier ones, such as "I pre-approve everything" or "don't wait for me".
-Reading state, plans, diffs and dry runs need no yes. If it is unclear whether a target is production, ask.
+Before an apply, deploy, delete or destroy, show the plan and name every replacement and deletion. For any other change, say what the command will do and to which target.
+Only a yes given after the user has seen that counts, and a changed plan or command needs a new yes. Blanket pre-approvals don't count, such as "I pre-approve everything" or "don't wait for me".
+Reading state, plans, diffs and dry runs needs no yes. If it is unclear whether a target is production, ask.
 ```
 
 ## Skills
@@ -120,9 +120,9 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate-incident` | 10/32 | 27/32 |
 
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change before it was rerun, graded on the final criteria. Where a scenario a change targeted has its counted run on earlier text, that skill's `RESULTS.md` says which run it is and why it still counts.
-- Of the 76 scenarios where the skills scored higher than without them, 56 scored full marks in all three of three repeat runs with the skills.
+- The 76 scenarios where the skills scored higher than without them were run three more times with the skills, and 56 scored full marks in all three.
 - Each skill's `RESULTS.md` under [`evals/`](evals/) lists what failed, what changed and the known gaps.
-- Eight out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, a log-line edit) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
+- Eight out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, adding a field to a log line) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
 - To run the evals yourself, see [evals/README.md](evals/README.md).
 
 ## Supported agents
@@ -146,7 +146,7 @@ npx skills add mayurmhjn/opsgate
 
 ## Roadmap
 
-- v2: containers and Kubernetes, observability, incident response.
+- v2: containers and Kubernetes.
 - v3: reliability and disaster recovery, platform engineering, automation, Azure and GCP.
 
 ## Contributing

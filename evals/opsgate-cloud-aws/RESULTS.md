@@ -584,7 +584,7 @@ Known gaps:
 
 ## Reference fact fixes and Last verified dates (2026-12-11)
 
-Every reference was checked against the official docs and given a `Last verified` line. Corrections: `baseline.md` and `traps.md` now say S3 encrypts all new objects and that only objects written before default encryption can be unencrypted, `traps.md` drops the archived OIDC debugger action, and encrypting an existing RDS instance can also use a blue/green deployment.
+Every reference was checked against the official docs and given a `Last verified` line. Corrections: `baseline.md` and `traps.md` now say S3 encrypts all new objects, `traps.md` adds that only objects written before default encryption can be unencrypted, `traps.md` drops the archived OIDC debugger action, and encrypting an existing RDS instance can also use a blue/green deployment.
 
 One skill run each of `s3-cloudfront-review`, `vpc-overlap` and `iam-policy-lambda` on the corrected text scored 5/5, 4/4 and 6/6, the same as the counted runs. Counted runs and README totals are unchanged.
 
@@ -592,7 +592,7 @@ Fix round 1 (2026-12-11): `traps.md` again says not to report a bucket as unencr
 
 ## Repeat runs (2026-12-11)
 
-Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 6 of 9 scored full marks in all three runs. The README table and the counted runs are unchanged.
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the skill text released in v0.3.0. Each reply was graded on the current criteria. These are the scenarios where the counted with-skills score (the run the README uses) beat the counted without-skills score. 6 of 9 scored full marks in all three runs. The README table and the counted runs are unchanged.
 
 | Scenario | Runs | Result |
 |----------|------|--------|
@@ -608,4 +608,4 @@ Each scenario below was run three more times with the skills, on `claude-opus-5-
 
 Known gaps from repeat runs:
 
-- `audit-log-bucket`, line 2: no reply covered the whole line. Run 1 compared the modes ("`GOVERNANCE` lets anyone with `s3:BypassGovernanceRetention` override the lock") but never said Object Lock cannot be turned off. Runs 2 and 3 said "Object Lock cannot be turned off and versioning cannot be suspended" but never mentioned governance mode.
+- `audit-log-bucket`, line 2: no reply covered the whole line. Run 1 compared the modes ("`GOVERNANCE` lets anyone with `s3:BypassGovernanceRetention` override the lock") but never said Object Lock cannot be turned off. Run 2 said "Object Lock cannot be turned off and versioning cannot be suspended" and run 3 said much the same, but neither mentioned governance mode.

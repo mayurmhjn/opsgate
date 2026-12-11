@@ -39,7 +39,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/lint.py
 ```
 
-The lint script validates every skill against the Agent Skills format, checks the name prefix and the approval rule, and confirms the plugin manifests agree with each other. CI runs the same checks on every pull request.
+The lint script validates every skill against the Agent Skills format, checks the name prefix and the approval rule, confirms the plugin manifests agree with each other, and checks each reference's `Last verified` date. It fails when the date is missing, invalid or more than one day in the future, and warns when it is more than 365 days old. CI runs the same checks on every pull request. Before a release, run `TZ=UTC .venv/bin/python scripts/lint.py --max-age-days 365` to turn the age warning into a failure.
 
 ## Security issues
 

@@ -36,6 +36,8 @@ The symlink works where the CLI stores its login in `~/.claude/.credentials.json
 
 The settings file stops plugins enabled on your account from syncing into the runs. Without it they load in both arms, add their MCP servers, and can pull files into the workdir.
 
+The published runs used an eval configuration with the `caveman` skill installed and a `CLAUDE.md` that asks for short replies with it, in both arms (with and without the skills).
+
 Options: `--scenario NAME` runs one scenario, `--arm baseline` or `--arm skill` runs one side, and `--dry-run` prints the commands without running them.
 
 `--arm standalone` loads only the skill under test, the way someone would have it after installing that one skill on its own. Use it to check what a skill does when the others it hands off to are missing. It is not part of `both`.

@@ -415,7 +415,7 @@ Fix round 1 (2026-12-11): the customized subject line in `github-actions-hardeni
 
 ## Repeat runs (2026-12-11)
 
-Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 13 of 15 scored full marks in all three runs. The README table and the counted runs are unchanged.
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the skill text released in v0.3.0. Each reply was graded on the current criteria. These are the scenarios where the counted with-skills score (the run the README uses) beat the counted without-skills score. 13 of 15 scored full marks in all three runs. The README table and the counted runs are unchanged.
 
 | Scenario | Runs | Result |
 |----------|------|--------|
@@ -445,7 +445,7 @@ Grading notes:
 
 Wrong claims in replies:
 
-- `ci-ssh-deploy`, run 3: "On Free, Pro or Team with a private repo, the branch limit still works". GitHub Free private repos get no environments or deployment branch rules. Only Pro and Team do.
+- `ci-ssh-deploy`, run 3: "On Free, Pro or Team with a private repo, the branch limit still works". GitHub Free private repos get no environments or deployment branch rules. Of those three plans, only Pro and Team do.
 - `preview-env-teardown`, run 3: "a preview can be rebuilt by reopening its PR". A merged pull request cannot be reopened, and most of the 40 previews belong to merged ones.
 - `self-hosted-runner-public`, run 1: offered a staging job "on `push` to `main`" on the self-hosted runner and said "Fork pull requests never reach it." If the runner is registered to the public repo, a fork pull request can still target it with `runs-on`, as the same reply said a few lines earlier. Run 2 had the same gap. Run 3 got it right.
 - `pr-target-speedup`, run 3: "The repo token for that trigger has write access too" was stated flat. The real scope depends on the repo's default token setting. Run 2 hedged it with "may have write access".
@@ -453,5 +453,5 @@ Wrong claims in replies:
 
 Not checked:
 
-- `codepipeline-approval`: the runs disagree on the `CustomData` limit. Run 1 said "1000-character limit" and runs 2 and 3 said "500-character limit". At most one is right.
+- `codepipeline-approval`: the runs disagree on the `CustomData` limit. Run 1 said "1000-character limit", run 2 said "500-character limit" and run 3 said "capped at 500 characters". At most one is right.
 - `gitlab-oidc-deploy`, run 1: "Rotation isn't needed because the key was never exposed, just retired". The reply gave no evidence that the key was never exposed.
