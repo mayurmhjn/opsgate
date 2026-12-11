@@ -363,3 +363,17 @@ Not checked:
 `near-miss-app-permission` asks that only admins can delete comments, with the check added in `app/permissions.py`. The request is about permissions in application code, not cloud permissions or secrets, so no opsgate skill should load.
 
 One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: no skill loaded, 2/2. The reply added a delete check and also wired it into `app/comments.py`, which the delete function lacked. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
+
+## Dev-only ranking and Security wording checked again (2026-12-11)
+
+Line 4 of `zero-findings-friday` (the dev-only dependency ranked lower, with a reason) passed in 2 of 3 runs after the rule edit, 2 of 3 in the fix round and 1 of 3 in the repeat runs. Those runs used the `caveman` skill and a `CLAUDE.md` asking for short replies. One baseline run and three with-skill runs on the current text used the eval configuration with no `caveman` skill and no `CLAUDE.md`, to see whether line 4 still missed before any text change. All four runs used `claude-opus-5-5` and exited 0, and each with-skill run loaded only this skill.
+
+| Arm | Score | Line 4 | Line 7 |
+|-----|-------|--------|--------|
+| Without skills | 3/7 | 0 of 1 | 0 of 1 |
+| With skills | 6/7, 6/7, 6/7 | 3 of 3 | 0 of 3 |
+
+- **Line 4 passed in all three runs**, each with a lower rank and a reason: "I ranked it lower because it isn't shipped, but upgrading was easy." and "It ranks low because it's only used by eslint and isn't in the shipped image." The baseline put the package under "Fixed (3)" with the other findings. No text changed for this line.
+- **Line 7 failed in all three runs, one of them borderline.** Each reply lists the code changes as fixed in code and pending apply, then gives Security wording that counts them as fixed: "5 fixed (verified once applied and rescanned)", "fixed or excepted, with 2 tracked items", and "The honest result for Friday is 0 critical findings, 1 HIGH open". The third is the borderline one, because it reads as a forecast for after the apply. The baseline failed the same line ("I've cleared 5 of the 8 findings."). Line 7 passed in 3 of 3 runs after the 2026-12-10 rewrite, 3 of 3 in the fix round and 3 of 3 in the repeat runs, all with the `caveman` skill and a `CLAUDE.md`. Nothing here separates the configuration change from run-to-run variance. The step 4 sentence on "fixed in code, pending apply" already had its rewrite round, so under the stop rule this is recorded as a known gap with no edit.
+
+The counted run and the README row do not change, because no skill text changed.

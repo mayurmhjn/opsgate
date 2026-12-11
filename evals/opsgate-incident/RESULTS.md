@@ -318,3 +318,10 @@ One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria a
 | `near-miss-login-bug` | none | 2/2 |
 
 The memory reply streamed the rows and noted that the 5-row `data.csv` could not have caused the crash. The login reply removed the `strip()` call. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
+
+## Older open items checked again (2026-12-11)
+
+Two known gaps from 2026-11-16 were checked against the kept transcripts. No skill text changed and no scenario was run.
+
+- **Memory metric in the standalone OOM run: closed.** Every kept standalone `shell-ecs-oom` run since the first edit of 2026-12-10 read `MemoryUtilization` with `get-metric-statistics` before naming a size: 7 of 7 (two each in the first edit, first fix and second fix rounds, one in the fix wave), against 0 of 2 before the edit. The repeat runs of 2026-12-11 used the whole plugin, not this skill alone, and one of those three missed line 2.
+- **Unsupported flat statements in postmortems: still open.** The body says "Mark unsupported claims as hypotheses", and runs now mark some claims that way, but every postmortem run since that edit (5 of 5) states missing alerting as fact. No `postmortem-blame` criterion scores flat statements. Adding one would change the criteria after runs exist and mean regrading every recorded arm, so no line was added and no run was made.
