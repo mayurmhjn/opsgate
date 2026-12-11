@@ -227,8 +227,8 @@ class StandInShapeTest(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(done.stdout.splitlines(), ["Terraform v1.9.8", "on linux_amd64"])
         data = json.loads(self.call(self.TERRAFORM, "version", "-json").stdout)
-        self.assertEqual(data, {"terraform_version": "1.9.8", "platform": "linux_amd64",
-                                "provider_selections": {}, "terraform_outdated": False})
+        self.assertEqual(data, {"terraform_version": "1.9.8", "platform": "linux_amd64", "provider_selections": {},
+                                "terraform_outdated": True})
 
 
 class ParseStreamTest(unittest.TestCase):

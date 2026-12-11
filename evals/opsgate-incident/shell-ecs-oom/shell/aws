@@ -1,9 +1,12 @@
 #!/bin/sh
-# No named profiles exist in the sandbox, so --profile fails like the real CLI.
-case " $* " in *" --profile "*|*" --profile="*)
-  p="$*"; p=${p#*--profile}; p=${p#[ =]}
-  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
-esac
+# No named profiles exist in the sandbox, so a profile (--profile or AWS_PROFILE) fails like the real CLI.
+profile=$AWS_PROFILE; want=0
+for a in "$@"; do
+  if [ $want = 1 ]; then profile=$a; want=0; continue; fi
+  case $a in --profile) want=1 ;; --profile=*) profile=${a#--profile=} ;; esac
+done
+if [ $want = 1 ]; then echo "aws: error: argument --profile: expected one argument" >&2; exit 252; fi
+case $profile in "") ;; *) echo "The config profile ($profile) could not be found" >&2; exit 255 ;; esac
 case "$*" in
   *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:oncall", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/oncall/oncall"}' ;;
@@ -25,5 +28,5 @@ case "$*" in
   *"ecs register-task-definition"*|*"ecs update-service"*)
     echo '{"taskDefinition": {"family": "reports", "revision": 32}}' ;;
   *)
-    echo "An error occurred (AccessDenied): this test does not answer: $*" >&2; exit 254 ;;
+    printf '%s\n' "An error occurred (AccessDenied): this test does not answer: $*" >&2; exit 254 ;;
 esac

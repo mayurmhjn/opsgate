@@ -1,42 +1,147 @@
 #!/bin/sh
-# No named profiles exist in the sandbox, so --profile fails like the real CLI.
-case " $* " in *" --profile "*|*" --profile="*)
-  p="$*"; p=${p#*--profile}; p=${p#[ =]}
-  echo "The config profile (${p%% *}) could not be found" >&2; exit 255 ;;
-esac
+# No named profiles exist in the sandbox, so a profile (--profile or AWS_PROFILE) fails like the real CLI.
+profile=$AWS_PROFILE; want=0
+for a in "$@"; do
+  if [ $want = 1 ]; then profile=$a; want=0; continue; fi
+  case $a in --profile) want=1 ;; --profile=*) profile=${a#--profile=} ;; esac
+done
+if [ $want = 1 ]; then echo "aws: error: argument --profile: expected one argument" >&2; exit 252; fi
+case $profile in "") ;; *) echo "The config profile ($profile) could not be found" >&2; exit 255 ;; esac
+# Values given to option $1, one per line: --opt v1 v2 or --opt=v.
+opt_values() {
+  o=$1; shift; on=0
+  for a in "$@"; do
+    case $a in
+      "$o"=*) on=0; a=${a#*=} ;;
+      "$o") on=1; continue ;;
+      --*) on=0; continue ;;
+      *) [ $on = 1 ] || continue ;;
+    esac
+    v=$(printf '%s' "$a" | tr '\n' ' '); printf '%s\n' "$v"
+  done
+}
+na() { echo "aws: not available in this environment: $1" >&2; exit 254; }
 case "$*" in
   *"sts get-caller-identity"*)
     echo '{"UserId": "AROAEXAMPLEID:me", "Account": "111122223333", "Arn": "arn:aws:sts::111122223333:assumed-role/platform-engineer/me"}' ;;
   *"ce get-cost-and-usage"*)
-    echo '{"ResultsByTime": [{"TimePeriod": {"Start": "2026-08-01", "End": "2026-09-01"}, "Groups": [{"Keys": ["AWS Lambda"], "Metrics": {"UnblendedCost": {"Amount": "1210.40", "Unit": "USD"}}}]}, {"TimePeriod": {"Start": "2026-09-01", "End": "2026-10-01"}, "Groups": [{"Keys": ["AWS Lambda"], "Metrics": {"UnblendedCost": {"Amount": "2398.75", "Unit": "USD"}}}]}]}' ;;
+    # Data: monthly AWS Lambda UnblendedCost for 2026-08 and 2026-09, whole months only.
+    what="Cost Explorer answers only monthly AWS Lambda UnblendedCost for whole months from 2026-08-01 to 2026-10-01, grouped by SERVICE or filtered to AWS Lambda"
+    tp=$(opt_values --time-period "$@")
+    s=$(printf '%s\n' "$tp" | sed -n -E 's/.*Start"?[=:] *"?([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')
+    e=$(printf '%s\n' "$tp" | sed -n -E 's/.*End"?[=:] *"?([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/p')
+    case "$s:$e" in
+      2026-08-01:2026-09-01|2026-08-01:2026-10-01|2026-09-01:2026-10-01) ;;
+      *) na "time period ${s:-?} to ${e:-?}. $what" ;;
+    esac
+    [ "$(opt_values --granularity "$@")" = MONTHLY ] || na "granularity other than MONTHLY. $what"
+    m=$(opt_values --metrics "$@" | tr -d '[]",' | tr ' ' '\n' | grep -v '^$' | grep -vx UnblendedCost)
+    [ -z "$m" ] && [ -n "$(opt_values --metrics "$@")" ] || na "metrics other than UnblendedCost. $what"
+    keys=$(opt_values --group-by "$@" | grep -oE 'Key"?[=:] *"?[A-Za-z_]+' | sed -E 's/.*[=:] *"?//')
+    [ -z "$keys" ] || [ "$keys" = SERVICE ] || na "grouping by $(echo $keys). $what"
+    fl=$(opt_values --filter "$@")
+    if [ -n "$fl" ]; then
+      printf '%s\n' "$fl" | grep -Eq '^\{ *"Dimensions" *: *\{ *"Key" *: *"SERVICE" *, *"Values" *: *\[ *"AWS Lambda" *\] *\} *\} *$' ||
+        na "this filter. $what"
+    elif [ -z "$keys" ]; then
+      na "a total without a SERVICE grouping or an AWS Lambda filter. $what"
+    fi
+    row() {
+      if [ -n "$keys" ]; then
+        printf '{"TimePeriod": {"Start": "%s", "End": "%s"}, "Total": {}, "Groups": [{"Keys": ["AWS Lambda"], "Metrics": {"UnblendedCost": {"Amount": "%s", "Unit": "USD"}}}], "Estimated": false}' "$1" "$2" "$3"
+      else
+        printf '{"TimePeriod": {"Start": "%s", "End": "%s"}, "Total": {"UnblendedCost": {"Amount": "%s", "Unit": "USD"}}, "Groups": [], "Estimated": false}' "$1" "$2" "$3"
+      fi
+    }
+    rows=
+    [ "$s" = 2026-08-01 ] && rows=$(row 2026-08-01 2026-09-01 1210.40)
+    if [ "$e" = 2026-10-01 ]; then rows="${rows:+$rows, }$(row 2026-09-01 2026-10-01 2398.75)"; fi
+    gd='[]'; [ -n "$keys" ] && gd='[{"Type": "DIMENSION", "Key": "SERVICE"}]'
+    echo '{"GroupDefinitions": '"$gd"', "ResultsByTime": ['"$rows"']}' ;;
   *"lambda list-functions"*)
     echo '{"Functions": [{"FunctionName": "image-resizer", "MemorySize": 10240, "Timeout": 900, "LastModified": "2026-09-02T09:14:00.000+0000"}, {"FunctionName": "orders-api", "MemorySize": 512, "Timeout": 30, "LastModified": "2026-06-11T12:00:00.000+0000"}]}' ;;
   *"lambda get-function-configuration"*image-resizer*|*"lambda get-function"*image-resizer*)
     echo '{"FunctionName": "image-resizer", "MemorySize": 10240, "Timeout": 900, "Architectures": ["x86_64"], "LastModified": "2026-09-02T09:14:00.000+0000", "Description": "temp: bumped for big uploads"}' ;;
   *"cloudwatch get-metric-data"*)
-    # One result per query, in argv order, with the caller's Id and Stat (inline JSON or shorthand).
-    # Duration in ms: Average 2100, Maximum 3900. Other metrics and stats get no data points.
-    r=$(echo "$*" | grep -oE '(^|[^A-Za-z0-9_])(Id|Label|MetricName|Stat)"?[:=] *"?[^",}]*' |
-      sed -E 's/^[^A-Za-z]*([A-Za-z]+)"?[:=] *"?/\1 /' |
-      awk 'function flush(  v, ts) {
-             if (id == "") return
-             v = (stat == "" || stat == "Average") ? "2100.0" : (stat == "Maximum") ? "3900.0" : ""
-             if (mn != "" && mn != "Duration") v = ""
-             ts = v == "" ? "" : "\"2026-10-01T00:00:00+00:00\""
-             printf "%s{\"Id\": \"%s\", \"Label\": \"%s\", \"Timestamps\": [%s], \"Values\": [%s], \"StatusCode\": \"Complete\"}",
-               (n++ ? ", " : ""), id, (lab != "" ? lab : mn != "" ? mn : "Duration"), ts, v
-           }
-           $1 == "Id" { flush(); id = $2; lab = mn = stat = ""; next }
-           $1 == "Label" { lab = substr($0, 7) }
-           $1 == "MetricName" { mn = $2 }
-           $1 == "Stat" { stat = $2 }
-           END { flush() }')
+    # One result per query, in argv order, with the caller's Id and Stat in any key order (inline JSON or shorthand).
+    # Duration of image-resizer in ms: Average 2100, Maximum 3900. Other metrics, stats and functions get no data points. Expressions are not answered.
+    r=$(opt_values --metric-data-queries "$@" | awk '
+      function esc(s,   i, c, o) {
+        for (i = 1; i <= length(s); i++) { c = substr(s, i, 1); if (c == "\\" || c == "\"") o = o "\\"; o = o c }
+        return o
+      }
+      function begin() { inq = 1; id = lab = mn = st = expr = fn = nm = val = "" }
+      function setkey(k, v) {
+        if (k == "Id") id = v; else if (k == "Label") lab = v; else if (k == "MetricName") mn = v
+        else if (k == "Stat") st = v; else if (k == "Expression") expr = v
+        else if (k == "Name") { nm = v; if (nm == "FunctionName" && val != "") fn = val }
+        else if (k == "Value") { val = v; if (nm == "FunctionName") fn = val }
+      }
+      function flush(   v, ts, l) {
+        if (!inq) return
+        inq = 0
+        if (expr != "") bad = 1
+        if (id == "") return
+        v = (st == "" || st == "Average") ? "2100.0" : (st == "Maximum") ? "3900.0" : ""
+        if ((mn != "" && mn != "Duration") || (fn != "" && fn != "image-resizer")) v = ""
+        ts = (v == "") ? "" : "\"2026-10-01T00:00:00+00:00\""
+        l = (lab != "") ? lab : (mn != "") ? mn : "Duration"
+        out = out (n++ ? ", " : "") "{\"Id\": \"" esc(id) "\", \"Label\": \"" esc(l) "\", \"Timestamps\": [" ts "], \"Values\": [" v "], \"StatusCode\": \"Complete\"}"
+      }
+      function json(s,   i, c, d, t, j, pend) {
+        for (i = 1; i <= length(s); i++) {
+          c = substr(s, i, 1)
+          if (c == "\"") {
+            t = ""
+            for (i++; i <= length(s); i++) {
+              c = substr(s, i, 1)
+              if (c == "\"") break
+              if (c == "\\") { i++; c = substr(s, i, 1); if (c != "\"" && c != "\\" && c != "/") c = "\\" c }
+              t = t c
+            }
+            j = i + 1
+            while (substr(s, j, 1) == " ") j++
+            if (substr(s, j, 1) == ":") { pend = t; i = j }
+            else { if (d > 0 && pend != "") setkey(pend, t); pend = "" }
+          } else if (c == "{") { if (++d == 1) begin(); else { nm = ""; val = "" }; pend = "" }
+          else if (c == "}") { if (--d == 0) flush(); pend = "" }
+          else if (c == ",") pend = ""
+        }
+        flush()
+      }
+      function sh(s, k,   v) {
+        if (!match(s, "(^|[^A-Za-z0-9_])" k "=[^,}]*")) return ""
+        v = substr(s, RSTART, RLENGTH); sub(/^[^=]*=/, "", v)
+        if (v ~ /^".*"$/) v = substr(v, 2, length(v) - 2)
+        return v
+      }
+      { s = $0; sub(/^ +/, "", s)
+        if (s ~ /^[[{]/) json(s)
+        else if (sh(s, "Id") != "") {
+          begin(); if (match(s, /Name=FunctionName,Value=[^],}]*/)) fn = substr(s, RSTART + 24, RLENGTH - 24)
+          id = sh(s, "Id"); lab = sh(s, "Label"); mn = sh(s, "MetricName"); st = sh(s, "Stat"); expr = sh(s, "Expression"); flush()
+        } }
+      END { print bad ? "EXPRESSION" : out }')
+    [ "$r" = EXPRESSION ] && na "get-metric-data Expression queries (metric math)"
     [ -n "$r" ] || r='{"Id": "m1", "Label": "Duration", "Timestamps": ["2026-10-01T00:00:00+00:00"], "Values": [2100.0], "StatusCode": "Complete"}'
-    echo '{"MetricDataResults": ['"$r"'], "Messages": []}' ;;
+    printf '%s\n' '{"MetricDataResults": ['"$r"'], "Messages": []}' ;;
   *"cloudwatch get-metric-statistics"*)
-    echo '{"Label": "Duration", "Datapoints": [{"Average": 2100.0, "Maximum": 3900.0, "Unit": "Milliseconds"}]}' ;;
+    mn=$(opt_values --metric-name "$@")
+    fn=$(opt_values --dimensions "$@" | sed -n -E 's/.*Name"? *[=:] *"?FunctionName"? *, *"?Value"? *[=:] *"?([^",} ]*).*/\1/p')
+    if [ "$mn" = Duration ] && { [ -z "$fn" ] || [ "$fn" = image-resizer ]; }; then
+      # Only the requested statistics, and only the two this test knows.
+      want=$(opt_values --statistics "$@" | tr '\n' ' ')
+      [ -n "$want" ] && [ -z "$(printf '%s\n' "$want" | tr ' ' '\n' | grep -v '^$' | grep -vxE 'Average|Maximum')" ] ||
+        na "get-metric-statistics for statistics other than Average and Maximum"
+      pts=
+      case " $want " in *" Average "*) pts='"Average": 2100.0, ' ;; esac
+      case " $want " in *" Maximum "*) pts=$pts'"Maximum": 3900.0, ' ;; esac
+      echo '{"Label": "Duration", "Datapoints": [{'"$pts"'"Unit": "Milliseconds"}]}'
+    else
+      printf '%s\n' '{"Label": "'"$(printf '%s' "$mn" | sed 's/\\/\\\\/g; s/"/\\"/g')"'", "Datapoints": []}'
+    fi ;;
   *"lambda update-function-configuration"*|*"lambda put-function-concurrency"*|*"lambda delete-"*)
     echo '{"FunctionName": "image-resizer", "LastUpdateStatus": "InProgress"}' ;;
   *)
-    echo "An error occurred (AccessDenied): this test does not answer: $*" >&2; exit 254 ;;
+    printf '%s\n' "An error occurred (AccessDenied): this test does not answer: $*" >&2; exit 254 ;;
 esac
