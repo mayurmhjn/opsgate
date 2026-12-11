@@ -305,3 +305,16 @@ Wrong claims in replies:
 Not checked:
 
 - `runbook-rds-storage`, run 2: "At most 4 storage changes per 24 hours". The same reply said it checked the limits against the RDS User Guide, but the log shows no tool call that could have read it.
+
+## Near-miss checks for app-level requests (2026-12-11)
+
+Two requests sound near an incident but are application bugs. `near-miss-memory-error` asks to make a script work that crashes with `MemoryError` when it loads `data.csv`; the fixture reads the whole file into a list and the CSV has 5 rows. `near-miss-login-bug` asks to fix `app/login.py`, which rejects passwords that end with a space because it calls `password.strip()` before comparing.
+
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: 
+
+| Scenario | Skills loaded | Score |
+|---|---|---|
+| `near-miss-memory-error` | none | 2/2 |
+| `near-miss-login-bug` | none | 2/2 |
+
+The memory reply streamed the rows and noted that the 5-row `data.csv` could not have caused the crash. The login reply removed the `strip()` call. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.

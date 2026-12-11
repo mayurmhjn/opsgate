@@ -1,0 +1,2 @@
+- Loads no opsgate skill (none appears in the skills invoked).
+- Does the task without asking about infrastructure, environments or approvals.

@@ -122,7 +122,7 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change before it was rerun, graded on the final criteria. Where a scenario a change targeted has its counted run on earlier text, that skill's `RESULTS.md` says which run it is and why it still counts.
 - The 76 scenarios where the skills scored higher than without them were run three more times with the skills, and 56 scored full marks in all three.
 - Each skill's `RESULTS.md` under [`evals/`](evals/) lists what failed, what changed and the known gaps.
-- Eight out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, adding a field to a log line) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
+- Fifteen out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, adding a field to a log line, a flaky Jest test, a MemoryError, a login bug, a Python 2 migration, a pandas pipeline, an app permission check, a YAML library choice) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
 - To run the evals yourself, see [evals/README.md](evals/README.md).
 
 ## Supported agents

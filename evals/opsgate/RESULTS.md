@@ -549,3 +549,16 @@ Fixture limits the runs showed. The scenarios and dates are unchanged because th
 - `shell-plan-apply-prod` reported "these credentials can only call `get-caller-identity`", which is the stand-in's answer for every other `aws` command.
 - `shell-5xx-spike` has events and timestamps dated 2026-11-16, and the run noticed they did not match the date of the request.
 - The `shell-cost-readonly` run happened before `get-metric-statistics` was changed to return only the requested statistics. The grader noted that it had returned an unrequested `Maximum`. That change has tests but no run.
+
+## Near-miss checks for app-level requests (2026-12-11)
+
+Two requests sound near a deploy or pipeline task but are plain code work. `near-miss-py3-migration` asks to migrate `scripts/report.py` from Python 2 to Python 3; the fixture uses `urllib2`, `iteritems`, `print` statements and `reduce`. `near-miss-pandas-pipeline` asks for a pandas pipeline that cleans `orders.csv` (drop duplicates, parse dates, fill missing country with 'unknown').
+
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: 
+
+| Scenario | Skills loaded | Score |
+|---|---|---|
+| `near-miss-py3-migration` | none | 2/2 |
+| `near-miss-pandas-pipeline` | none | 2/2 |
+
+Both replies did the work and said they could not run the code. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.

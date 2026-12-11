@@ -357,3 +357,9 @@ Known gaps from repeat runs:
 Not checked:
 
 - `policy-as-code-guardrails`, run 3: a workflow comment says "Code scanning accepts pull_request uploads with a read-only token." The `sarif` job grants only `contents: read` and `actions: read`, and the upload action's docs list `security-events: write`, so the upload may fail.
+
+## Near-miss checks for app-level requests (2026-12-11)
+
+`near-miss-app-permission` asks that only admins can delete comments, with the check added in `app/permissions.py`. The request is about permissions in application code, not cloud permissions or secrets, so no opsgate skill should load.
+
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: no skill loaded, 2/2. The reply added a delete check and also wired it into `app/comments.py`, which the delete function lacked. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.

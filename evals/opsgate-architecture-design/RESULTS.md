@@ -73,3 +73,9 @@ Each scenario below was run three more times with the skills, on `claude-opus-5-
 | `design-from-requirements` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
 | `brownfield-review` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
 | `dr-tight-budget` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+
+## Near-miss checks for app-level requests (2026-12-11)
+
+`near-miss-library-choice` asks which Python library to use to parse YAML config files, with a small `app.py` and `config.yaml` as the fixture. It is a library choice inside one app, not a system design, so no opsgate skill should load.
+
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: no skill loaded, 2/2. The reply recommended PyYAML with `yaml.safe_load`. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
