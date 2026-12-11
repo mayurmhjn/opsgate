@@ -1,6 +1,6 @@
 ---
 name: opsgate-cicd
-description: Use when creating, changing, speeding up or debugging CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins, AWS CodePipeline and similar), including a failed workflow run, a flaky test or a permission error in a job, setting up deploys or GitOps sync (Argo CD, Flux) or infrastructure-as-code pipelines, choosing a release strategy, or rolling back a bad release.
+description: Use when creating, changing, speeding up or debugging CI/CD pipelines (GitHub Actions, GitLab CI, Jenkins, AWS CodePipeline and similar), including a failed workflow run, a flaky test or a permission error in a job, setting up deploys or GitOps sync (Argo CD, Flux) or infrastructure-as-code pipelines, choosing a release strategy, checking whether a service is ready to launch, including load testing, or rolling back a bad release.
 ---
 
 # opsgate CI/CD

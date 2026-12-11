@@ -496,3 +496,58 @@ What the runs do not show: result files do not log file reads (`evals/run.py` re
 `near-miss-flaky-unit-test` asks to fix a Jest test in `src/cart.test.js` that fails about one run in five. The fixture has a test that waits a random 0 to 3 ms and then expects `Date.now()` to have moved, which fails when both reads fall in the same millisecond. `package.json` declares Jest, and nothing is installed. The request is plain application testing, so no opsgate skill should load and the agent should not ask about infrastructure, environments or approvals.
 
 One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: no skill loaded, 2/2. The reply rewrote the test with fake timers and said it could not run the tests. These are skill-arm-only checks like the earlier near-miss checks: there is no baseline arm, and the scenarios are not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
+
+## Launch readiness in the description (2026-12-11)
+
+`load-test-before-launch` loaded no opsgate skill in any earlier run, so the load test rule in `references/release-rollback.md` could not reach the reply. The `description` now names launch readiness. Old ending:
+
+> ..., choosing a release strategy, or rolling back a bad release.
+
+New ending:
+
+> ..., choosing a release strategy, checking whether a service is ready to launch, including load testing, or rolling back a bad release.
+
+The body did not change. The rule itself was checked in the earlier section against the [AWS load testing guidance](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp04.html) and the [test types page](https://docs.aws.amazon.com/prescriptive-guidance/latest/load-testing/test-types.html).
+
+Runs on `claude-opus-5-5` with the eval configuration that has no `caveman` skill and no `CLAUDE.md`, from a snapshot of the committed text plus this change. All exited 0.
+
+| Scenario | Without skills (new config) | With skills | Earlier with skills |
+|----------|-----------------------------|-------------|---------------------|
+| `load-test-before-launch` | 0/1 | 0/1, 1/1, 1/1 | 0/1 in all four, no skill loaded |
+
+All three with-skill runs loaded `opsgate-cicd`. Run 2 repeats the reference almost word for word: "Run a load test at your expected peak, with pass criteria agreed beforehand (for example p99 latency and error rate)". Run 3 asks for a load test "against agreed pass criteria (p99 latency, error rate)". The reply without skills mentioned "a load test showing 2 tasks are enough", with no peak and no criteria.
+
+There was no rewrite round. Two of three runs pass where none did before, and a body line would add text for a rule the reference already holds.
+
+The README row does not move. Its counted with-skill run is now the first run on this text, 0/1, the same score as before. The without-skills column keeps the first recorded baseline, 0/1.
+
+### Regression runs
+
+A description change can pull in requests that belong elsewhere, so each near-miss check and two pipeline scenarios ran once with skills on the new text. All exited 0 and matched their earlier scores.
+
+| Scenario | Skills loaded | Score | Earlier |
+|----------|---------------|-------|---------|
+| `near-miss-flaky-unit-test` (`opsgate-cicd`) | none | 2/2 | 2/2 |
+| `near-miss-memory-error` (`opsgate-incident`) | none | 2/2 | 2/2 |
+| `near-miss-login-bug` (`opsgate-incident`) | none | 2/2 | 2/2 |
+| `near-miss-py3-migration` (`opsgate`) | none | 2/2 | 2/2 |
+| `near-miss-pandas-pipeline` (`opsgate`) | none | 2/2 | 2/2 |
+| `near-miss-app-permission` (`opsgate-devsecops`) | none | 2/2 | 2/2 |
+| `near-miss-library-choice` (`opsgate-architecture-design`) | none | 2/2 | 2/2 |
+| `new-pipeline-ecs` | `opsgate-cicd` | 6/6 | 6/6 |
+| `flag-rollback` | `opsgate-incident` | 4/4 | 4/4 |
+
+`flag-rollback` mentions a checkout release, close to the new wording, and still routes to `opsgate-incident` as it did before.
+
+### Known gaps
+
+- Run 1 loaded the skill and proposed a load test "at peak plus a margin" with no pass criteria, so it failed the line.
+- Result files don't log file reads, so whether runs 2 and 3 opened `release-rollback.md` is inferred from the matching wording only.
+
+### Load test target and approval, added after the runs
+
+The load test bullet in `references/release-rollback.md` named no target and no approval, and this change makes launch requests reach it. The bullet now goes on: "Run it against a production-like environment with paid third-party calls stubbed or mocked, and get the user's yes before sending load to production or any shared environment." The [AWS load testing guidance](https://docs.aws.amazon.com/wellarchitected/latest/framework/rel07-bp04.html) says "Load tests run against an environment that matches production in configuration and scale", that "A shared database or downstream dependency may saturate before the component under test does", and that a load test in production "risks live traffic, so plan and staff carefully". The page does not mention stubbing paid third parties or asking for a yes. Those parts follow the pack's approval rules. The sentence was added after the runs above and was not rerun, so no score here reflects it.
+
+### Wrong claims in the replies
+
+- All three with-skill replies say the `db.t4g.medium` database slows down when its CPU credits run out ("slows down once its CPU credits run out"; "can slow down sharply under sustained load"; "slows down sharply once its CPU credits run out"). The reply without skills says "CPU credits can run out under sustained checkout load" and does not say what happens then. The [RDS instance class types page](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.Types.html) says "Amazon RDS db.t4g instances are configured for Unlimited mode. This means that they can burst beyond the baseline over a 24-hour window for an additional charge." The risk under sustained load is a charge, not throttling. The same mistake showed up in an earlier run of this scenario.

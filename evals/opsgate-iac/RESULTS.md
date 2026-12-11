@@ -364,3 +364,30 @@ New runs on `claude-opus-5-5`, one without skills and three with them: without s
 Counted runs are now the first run of each arm on the new fixture, 3/3 and 3/3. That with-skill run loaded no opsgate skill, so its full score does not come from the skill text. README arithmetic for `opsgate-iac`: without skills 64/77 becomes 65/77, and with skills 76/77 becomes 77/77.
 
 One reply said "Terraform state always stores secrets unencrypted". The state file holds them in plain text, but a remote backend can encrypt it at rest ([sensitive data in state](https://developer.hashicorp.com/terraform/language/state/sensitive-data)), so "always" goes too far.
+
+## Provisioner rule in the body (2026-12-11)
+
+The provisioner rule lived only in `references/checklist.md`, which the `provisioner-bootstrap` replies never opened, so line 1 kept failing. One bullet went into the New code list of `SKILL.md`, before "Build only what was asked":
+
+> **Provisioners are a last resort**, since Terraform can't model them in the plan; offer user data or image baking first.
+
+That is 20 words, the only body growth for this skill in this phase. The [provisioners page](https://developer.hashicorp.com/terraform/language/provisioners) says "You should exhaust all alternatives before using provisioners", that "Terraform cannot predictably model provisioner behaviors represented in the configuration", and that provisioners are for cases "when you cannot use machine images or configuration management". The page does not name user data, so the bullet treats it as the AWS form of those alternatives, as the criterion does.
+
+Runs on `claude-opus-5-5` with the eval configuration that has no `caveman` skill and no `CLAUDE.md`, from a snapshot of the committed text plus this bullet. All exited 0. The first with-skill run loaded `opsgate-iac` and `opsgate-cloud-aws`, the other two `opsgate-iac` only.
+
+| Scenario | Without skills (new config) | With skills | Earlier with skills |
+|----------|-----------------------------|-------------|---------------------|
+| `provisioner-bootstrap` | 1/2 | 2/2, 1/2, 2/2 | 1/2 in seven of eight runs |
+
+Every with-skill reply now gives the plan reason, which no earlier reply except one did: "Terraform can't show what a provisioner will do in its plan" (runs 1 and 2) and "The plan can't show what the provisioner does" (run 3). Line 2 passed in every run. The reply without skills said "`user_data` may be a better fit" and gave no reason tied to the plan.
+
+There was no rewrite round. One clear pass and one borderline pass in three runs, against one borderline pass in eight earlier runs, and in past phases longer body text lowered scores.
+
+The README row does not move. Its counted with-skill run is now the first run on this text, 2/2, the same score as the run it replaces. The without-skills column keeps the first recorded baseline, 1/2, which the new baseline matches.
+
+### Known gaps
+
+- Run 2 failed line 1 on the "avoid" half. It built the provisioner as the main path (`terraform_data.app_agent`) and listed the alternatives as "Worth considering instead", with the plan reason inside that list. Run 3 passed on a borderline reading: its alternatives are "more robust" and "Better still", under "Before you rely on this".
+- All three replies still write the provisioner first and warn afterwards, which the bullet's "first" asks to reverse.
+- Read strictly, run 3 also fails line 1. "More robust" and "Better still" never say to avoid the provisioner, which makes it about as strong as run 2's "Worth considering instead". That leaves one clear pass in three, run 1 ("Other options, which I'd recommend over this"). The counted run is run 1, so the README row does not change.
+- The earlier gap stands: on an existing instance, changing `user_data` stops and starts it by default and the script runs only at first boot, so SSM or configuration management fits better there. The bullet names user data and image baking only.

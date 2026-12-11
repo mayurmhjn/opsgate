@@ -8,7 +8,7 @@ Last verified: 2026-12-11
 - Every deploy ends with a verify step in the pipeline: health checks, then a smoke test of the main user flows.
 - Staging mirrors production configuration (engine and runtime versions, topology such as a CDN, feature flags), only smaller and never production data or secrets, so a staging pass means something. When production fails after staging passed, list each difference as a likely cause.
 - Keep each workflow step short. Long shell logic goes in a script or make target in the repository that also runs locally. When adding to a long inline block, propose that move.
-- Before a launch or a large traffic switch, run a load test at the expected peak, with pass criteria (for example p99 latency and error rate) agreed beforehand.
+- Before a launch or a large traffic switch, run a load test at the expected peak, with pass criteria (for example p99 latency and error rate) agreed beforehand. Run it against a production-like environment with paid third-party calls stubbed or mocked, and get the user's yes before sending load to production or any shared environment.
 
 ## Choosing a release strategy
 
