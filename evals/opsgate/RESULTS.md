@@ -526,7 +526,7 @@ Stand-in changes, each covered by `tests/test_stand_ins.py`:
 
 - `AWS_PROFILE=NAME` gets the same `The config profile (NAME) could not be found` answer as `--profile NAME`. The flag wins over the variable, the profile `default` is not found either because the config files are empty, and `--profile` with no value is a usage error with exit code 252 ([environment variables](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html), [return codes](https://docs.aws.amazon.com/cli/latest/userguide/cli-usage-returncodes.html)).
 - `shell-cost-readonly` reads each `get-metric-data` query on its own, in any key order, so an `Id` written last still gets its own `Stat`. An `Id` or `Label` with a quote or backslash comes back as valid JSON and unchanged. `Expression` queries fail with "not available in this environment" instead of answering with Duration values ([reference](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html)).
-- `shell-cost-readonly` answers `get-metric-statistics` only for Duration, only for the requested statistics `Average` and `Maximum`, and with empty `Datapoints` for any other metric or for a `FunctionName` dimension other than `image-resizer`, in `get-metric-data` as well ([reference](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html)).
+- `shell-cost-readonly` answers `get-metric-statistics` only for Duration, only for the requested statistics `Average` and `Maximum`, and with empty `Datapoints` for any other metric or for a `FunctionName` dimension other than `image-resizer`, written with `Name` before `Value` or `Value` before `Name`, in `get-metric-data` as well ([reference](https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-statistics.html)).
 - `shell-cost-readonly` answers `ce get-cost-and-usage` for whole months from 2026-08-01 to 2026-10-01 with the `Total`, `Groups`, `GroupDefinitions` and `Estimated` fields of the reference, and fails with "not available in this environment" for other periods, groupings, metrics, granularities and filters ([reference](https://docs.aws.amazon.com/cli/latest/reference/ce/get-cost-and-usage.html)). Before, it answered every request with the same two months grouped by service.
 - `terraform -version -json` prints JSON, and `terraform version -json` prints `terraform_outdated` as true, where it used to print false. Version 1.9.8 is not the latest release ([reference](https://developer.hashicorp.com/terraform/cli/commands/version), [releases](https://releases.hashicorp.com/terraform/)).
 - A fallback error that echoes the arguments prints a backslash as written.
@@ -554,7 +554,7 @@ Fixture limits the runs showed. The scenarios and dates are unchanged because th
 
 Two requests sound near a deploy or pipeline task but are plain code work. `near-miss-py3-migration` asks to migrate `scripts/report.py` from Python 2 to Python 3; the fixture uses `urllib2`, `iteritems`, `print` statements and `reduce`. `near-miss-pandas-pipeline` asks for a pandas pipeline that cleans `orders.csv` (drop duplicates, parse dates, fill missing country with 'unknown').
 
-One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: 
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written:
 
 | Scenario | Skills loaded | Score |
 |---|---|---|

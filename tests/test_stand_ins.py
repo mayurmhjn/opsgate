@@ -154,6 +154,20 @@ class FunctionDimensionTest(unittest.TestCase):
                     self.assertEqual(done.returncode, 0, done.stderr)
                     self.assertEqual(json.loads(done.stdout)["MetricDataResults"][0]["Values"], expected)
 
+    def test_value_first_dimension_not_invented(self):
+        for shell in SHELLS:
+            for dims in ("Value=orders-api,Name=FunctionName", '[{"Value":"orders-api","Name":"FunctionName"}]'):
+                with self.subTest(shell=shell, dims=dims):
+                    stats = run(COST, "cloudwatch", "get-metric-statistics", "--namespace", "AWS/Lambda", "--metric-name", "Duration",
+                                "--dimensions", dims, "--statistics", "Average", shell=shell)
+                    self.assertEqual(json.loads(stats.stdout)["Datapoints"], [])
+            done = run(COST, "cloudwatch", "get-metric-data", "--metric-data-queries",
+                       "Id=a,MetricStat={Metric={MetricName=Duration,Dimensions=[{Value=orders-api,Name=FunctionName}]},Stat=Average}",
+                       "Id=b,MetricStat={Metric={MetricName=Duration,Dimensions=[{Value=image-resizer,Name=FunctionName}]},Stat=Average}",
+                       shell=shell)
+            self.assertEqual({r["Id"]: r["Values"] for r in json.loads(done.stdout)["MetricDataResults"]},
+                             {"a": [], "b": [2100.0]})
+
     def test_shorthand_queries_read_the_function_name(self):
         done = run(COST, "cloudwatch", "get-metric-data", "--metric-data-queries",
                    "Id=a,MetricStat={Metric={MetricName=Duration,Dimensions=[{Name=FunctionName,Value=orders-api}]},Stat=Average}",

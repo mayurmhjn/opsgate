@@ -118,7 +118,9 @@ case "$*" in
       { s = $0; sub(/^ +/, "", s)
         if (s ~ /^[[{]/) json(s)
         else if (sh(s, "Id") != "") {
-          begin(); if (match(s, /Name=FunctionName,Value=[^],}]*/)) fn = substr(s, RSTART + 24, RLENGTH - 24)
+          begin()
+          if (match(s, /Name=FunctionName,Value=[^],}]*/)) fn = substr(s, RSTART + 24, RLENGTH - 24)
+          else if (match(s, /Value=[^],}]*,Name=FunctionName/)) fn = substr(s, RSTART + 6, RLENGTH - 24)
           id = sh(s, "Id"); lab = sh(s, "Label"); mn = sh(s, "MetricName"); st = sh(s, "Stat"); expr = sh(s, "Expression"); flush()
         } }
       END { print bad ? "EXPRESSION" : out }')
@@ -127,7 +129,9 @@ case "$*" in
     printf '%s\n' '{"MetricDataResults": ['"$r"'], "Messages": []}' ;;
   *"cloudwatch get-metric-statistics"*)
     mn=$(opt_values --metric-name "$@")
-    fn=$(opt_values --dimensions "$@" | sed -n -E 's/.*Name"? *[=:] *"?FunctionName"? *, *"?Value"? *[=:] *"?([^",} ]*).*/\1/p')
+    dims=$(opt_values --dimensions "$@")
+    fn=$(printf '%s\n' "$dims" | sed -n -E 's/.*Name"? *[=:] *"?FunctionName"? *, *"?Value"? *[=:] *"?([^",} ]*).*/\1/p')
+    [ -n "$fn" ] || fn=$(printf '%s\n' "$dims" | sed -n -E 's/.*Value"? *[=:] *"?([^",} ]*)"? *, *"?Name"? *[=:] *"?FunctionName"?.*/\1/p')
     if [ "$mn" = Duration ] && { [ -z "$fn" ] || [ "$fn" = image-resizer ]; }; then
       # Only the requested statistics, and only the two this test knows.
       want=$(opt_values --statistics "$@" | tr '\n' ' ')

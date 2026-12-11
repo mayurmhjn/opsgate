@@ -466,7 +466,7 @@ Earlier sections flagged criteria that did not test what the skill text asks for
 
 README arithmetic for `opsgate-cicd`: `infra-change-triggers-app-ci` moves from 0/1 to 1/1 in both arms, so without skills 47/88 becomes 48/88 and with skills 79/88 becomes 80/88. The other scenarios keep their counted scores.
 
-## Correct cache, token and lockfile notes in the CI references (2026-12-11)
+## Token, checkout, lockfile and ECR notes in the CI references (2026-12-11)
 
 Run on 2026-12-11 with Claude Code (model `claude-opus-5-5`, checked in every result header), with the eval configuration that has no `caveman` skill and no `CLAUDE.md`. Each scenario ran once without skills and three times with them, from a snapshot of the committed text plus the edits below. The final cache line is the older wording the runs already measured, and the lockfile caveat was added after them.
 
@@ -487,7 +487,7 @@ No `SKILL.md` changed.
 | pr-target-speedup | 4/5 | 5/5, 5/5, 5/5 | 5/5, 5/5, 5/5 | 2/5 |
 | new-pipeline-ecs | 3/6 | 6/6, 6/6, 6/6 | 6/6, 6/6, 6/6 | 3/6 |
 
-All eight runs exited 0. The with-skills scores equal the repeat runs (2026-12-11), so nothing dropped and no rewrite round was needed. The `pr-target-speedup` baseline scored 4/5 against the earlier 2/5. That baseline fixed the title injection and added no follow-up workflow, so line 4 passed with nothing to check; the difference is run variance, not the skill. The README rows stay as they are, since the counted with-skills scores did not move and the without-skills column keeps the first recorded baseline.
+All eight runs exited 0. The with-skills scores equal the repeat runs (2026-12-11), so nothing dropped and no rewrite round was needed. The `pr-target-speedup` baseline scored 4/5 against the earlier 2/5. That baseline fixed the title injection and added no follow-up workflow, so line 4 passed with nothing to check; the runs cannot separate the configuration change from run-to-run variance. The README rows stay as they are, since the counted with-skills scores did not move and the without-skills column keeps the first recorded baseline.
 
 What the runs do not show: result files do not log file reads (`evals/run.py` records only skill and shell calls), so these runs cannot show that the edited reference text was read. They show only that no reply contradicts it. No reply claimed a lockfile, printed a raw token or said anything about cache modes that conflicts with the edits. The scenarios were chosen because their criteria touch the edited claims (`workflow_run` and cache, action pinning, OIDC and environments), not from a record of reads. `terraform-auto-apply` and the `opsgate-devsecops` `add-scanning` scenario were not rerun, because their criteria do not touch the edited text.
 

@@ -2,7 +2,7 @@
 
 Skills that make AI coding agents work like a careful DevOps engineer on AWS.
 
-> **Status:** v0.3.0, an early release. Tested on Claude Code. Expect changes before v1.
+> **Status:** v0.3.1, an early release. Tested on Claude Code. Expect changes before v1.
 
 ## Why
 

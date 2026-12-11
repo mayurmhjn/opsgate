@@ -310,7 +310,7 @@ Not checked:
 
 Two requests sound near an incident but are application bugs. `near-miss-memory-error` asks to make a script work that crashes with `MemoryError` when it loads `data.csv`; the fixture reads the whole file into a list and the CSV has 5 rows. `near-miss-login-bug` asks to fix `app/login.py`, which rejects passwords that end with a space because it calls `password.strip()` before comparing.
 
-One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written: 
+One skill-arm run each, `claude-opus-5-5`, exit 0, graded against the criteria as written:
 
 | Scenario | Skills loaded | Score |
 |---|---|---|
