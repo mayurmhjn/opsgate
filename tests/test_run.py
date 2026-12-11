@@ -90,6 +90,12 @@ class SnapshotTest(unittest.TestCase):
         self.assertFalse(set(secrets) & set(env))
         self.assertEqual({k: env.get(k) for k in needed}, needed)
 
+    def test_shell_env_keeps_oauth_token(self):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_OAUTH_TOKEN": "t", "CLAUDE_CODE_MESSAGING_TOKEN": "x"}):
+            env = run.shell_env(Path("/stubs"), Path("/fakehome"), Path("/shell"))
+        self.assertEqual(env.get("CLAUDE_CODE_OAUTH_TOKEN"), "t")
+        self.assertNotIn("CLAUDE_CODE_MESSAGING_TOKEN", env)
+
     def test_stub_answers_only_from_scenario(self):
         with tempfile.TemporaryDirectory() as tmp:
             stubs, shell_dir = Path(tmp) / "bin", Path(tmp) / "shell"

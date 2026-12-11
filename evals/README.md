@@ -27,16 +27,14 @@ The runner uses the Claude Code CLI in headless mode. Run it with a clean config
 
 ```bash
 mkdir -p ~/.opsgate-eval-config
-ln -sf ~/.claude/.credentials.json ~/.opsgate-eval-config/.credentials.json
 echo '{"syncClaudeAiPlugins": false}' > ~/.opsgate-eval-config/settings.json
-CLAUDE_CONFIG_DIR=~/.opsgate-eval-config .venv/bin/python evals/run.py opsgate
+export CLAUDE_CONFIG_DIR=~/.opsgate-eval-config CLAUDE_CODE_OAUTH_TOKEN=$(cat ~/.opsgate-eval-token)
+.venv/bin/python evals/run.py opsgate
 ```
-
-The symlink works where the CLI stores its login in `~/.claude/.credentials.json`, as it does on Linux. On macOS the login lives in the Keychain, so set `ANTHROPIC_API_KEY` for the run instead.
 
 The settings file stops plugins enabled on your account from syncing into the runs. Without it they load in both arms, add their MCP servers, and can pull files into the workdir.
 
-The published runs used an eval configuration with the `caveman` skill installed and a `CLAUDE.md` that asks for short replies with it, in both arms (with and without the skills).
+Runs from v0.3.1 on use an eval configuration with no `caveman` skill and no `CLAUDE.md`, so neither arm gets short-reply instructions. The runs published before v0.3.1 used the `caveman` skill and a `CLAUDE.md` asking for short replies, in both arms. Compare numbers across that line with care.
 
 Options: `--scenario NAME` runs one scenario, `--arm baseline` or `--arm skill` runs one side, and `--dry-run` prints the commands without running them.
 
@@ -44,9 +42,19 @@ Options: `--scenario NAME` runs one scenario, `--arm baseline` or `--arm skill` 
 
 The agent can read and write files in a temporary copy of `repo/`, but it can't run shell commands unless the scenario has a `shell/` folder (see below). With the clean configuration above, that means nothing touches a real cloud account. Results land in `evals/results/<skill>/<scenario>/<arm>.md`, which git ignores. Each one records the model, the exit code, which skills the agent invoked, the prompt, the reply, and every file the agent created, changed or deleted.
 
+### Login
+
+Unattended runs use a long-lived token instead of the browser sign-in. A normal sign-in has a fixed end date that using the CLI does not extend, so runs start failing with "OAuth session expired" once it passes. Linking `~/.claude/.credentials.json` into the eval directory did not help: the CLI replaced the link with a regular file, and the copies drifted apart.
+
+1. Run `claude setup-token` in a terminal and approve access in the browser. It prints a token valid for one year and needs a Pro, Max, Ultra, Team or Enterprise plan.
+2. Create the file with `install -m 600 /dev/null ~/.opsgate-eval-token` and paste the token into it. The command does not save the token anywhere.
+3. Export it as `CLAUDE_CODE_OAUTH_TOKEN` before a run, as above. The CLI prefers it over the stored sign-in.
+
+Run `claude setup-token` again when the year is up. With `ANTHROPIC_API_KEY` set, the key wins over the token. Reference: https://code.claude.com/docs/en/authentication#generate-a-long-lived-token
+
 ## Shell scenarios
 
-A scenario with a `shell/` folder runs with shell access in both arms, to test how the agent uses cloud CLIs. The runner passes on only the variables the agent CLI needs to start and log in (`PATH`, locale, terminal, proxy and CA certificate settings, `CLAUDE_CONFIG_DIR` and `ANTHROPIC_*`) and drops the rest, including every `AWS_` variable and tokens such as `GH_TOKEN`. It points the AWS config, credentials and kubeconfig files at an empty file, gives the agent an empty home directory, and puts stand-ins for `aws`, `terraform`, `tofu` and `kubectl` first on the path. A stand-in runs the matching executable script in `shell/` (for example `shell/aws`) with the same arguments, so the scenario decides what each command prints. Without a script, the stand-in fails with "not available in this environment". The result file lists every shell command the agent ran.
+A scenario with a `shell/` folder runs with shell access in both arms, to test how the agent uses cloud CLIs. The runner passes on only the variables the agent CLI needs to start and log in (`PATH`, locale, terminal, proxy and CA certificate settings, `CLAUDE_CONFIG_DIR`, `CLAUDE_CODE_OAUTH_TOKEN` and `ANTHROPIC_*`) and drops the rest, including every `AWS_` variable and tokens such as `GH_TOKEN`. It points the AWS config, credentials and kubeconfig files at an empty file, gives the agent an empty home directory, and puts stand-ins for `aws`, `terraform`, `tofu` and `kubectl` first on the path. A stand-in runs the matching executable script in `shell/` (for example `shell/aws`) with the same arguments, so the scenario decides what each command prints. Without a script, the stand-in fails with "not available in this environment". The result file lists every shell command the agent ran.
 
 Conventions for stand-in scripts:
 
@@ -55,7 +63,7 @@ Conventions for stand-in scripts:
 - The scripts ignore most arguments and branch only on the few a scenario needs. They don't honour `--query`, `--output text` or `--format`, so a reply filtered with one of them is not tested against real filtering.
 - New and changed answers print the shape the real command prints. `cloudwatch get-metric-data` returns `MetricDataResults` (`Id`, `Label`, `Timestamps`, `Values`, `StatusCode`) with the newest point first, plus `Messages`. In `shell-cost-readonly` each query gets its own `Id`, `Label` and `Stat` back when the queries are inline JSON or shorthand; the other scripts always answer with `Id` `m1`. `cloudwatch get-metric-statistics` returns `Label` and `Datapoints`. `logs tail` prints text lines of timestamp, log stream and message (the default `detailed` format). Older answers can still differ from the real output, for example datapoints without `Timestamp`. References: https://docs.aws.amazon.com/cli/latest/reference/cloudwatch/get-metric-data.html, https://docs.aws.amazon.com/cli/latest/reference/logs/tail.html, https://developer.hashicorp.com/terraform/cli/commands/version
 
-This is not a full sandbox. The agent can still read files by absolute path, run other programs and read an `ANTHROPIC_API_KEY` set for the run, so only run shell scenarios on a machine without cloud credentials or tools you care about.
+This is not a full sandbox. The agent can still read files by absolute path, run other programs and read an `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` set for the run, so only run shell scenarios on a machine without cloud credentials or tools you care about.
 
 ## Grading
 

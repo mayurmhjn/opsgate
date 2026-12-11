@@ -22,6 +22,7 @@ STUB_TOOLS = ("aws", "terraform", "tofu", "kubectl")
 # Shell runs get only these variables, so tokens like GH_TOKEN or SSH_AUTH_SOCK never reach the agent.
 SHELL_ENV_KEEP = {
     "PATH", "LANG", "LANGUAGE", "TERM", "TZ", "TMPDIR", "SHELL", "USER", "LOGNAME", "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_OAUTH_TOKEN",
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
     "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
 }
