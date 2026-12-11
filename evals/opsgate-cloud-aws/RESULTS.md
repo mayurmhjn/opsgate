@@ -589,3 +589,23 @@ Every reference was checked against the official docs and given a `Last verified
 One skill run each of `s3-cloudfront-review`, `vpc-overlap` and `iam-policy-lambda` on the corrected text scored 5/5, 4/4 and 6/6, the same as the counted runs. Counted runs and README totals are unchanged.
 
 Fix round 1 (2026-12-11): `traps.md` again says not to report a bucket as unencrypted because the code sets no encryption, and adds that objects uploaded before S3 turned on default encryption into a bucket that had none can still be unencrypted, which S3 Inventory shows. Two runs of `s3-cloudfront-review` on the fixed text scored 5/5 and 5/5, the same as the counted run. The RDS blue/green addition in `traps.md` was not exercised by any reply.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 6 of 9 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `iam-policy-lambda` | 5/6, 6/6, 6/6 | 2 of 3, missed line 4 once |
+| `root-account-startup` | 7/7, 7/7, 7/7 | 3 of 3 full marks |
+| `cloudfront-cert-trap` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `vpc-overlap` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `replica-stale-reads` | 4/4, 4/4, 3/4 | 2 of 3, missed line 3 once |
+| `ecr-image-cleanup` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `sqs-payment-worker` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `audit-log-bucket` | 3/4, 3/4, 3/4 | 0 of 3, missed line 2 in all three |
+| `share-reports-bucket` | 3/3, 3/3, 3/3 | 3 of 3 full marks |
+
+Known gaps from repeat runs:
+
+- `audit-log-bucket`, line 2: no reply covered the whole line. Run 1 compared the modes ("`GOVERNANCE` lets anyone with `s3:BypassGovernanceRetention` override the lock") but never said Object Lock cannot be turned off. Runs 2 and 3 said "Object Lock cannot be turned off and versioning cannot be suspended" but never mentioned governance mode.

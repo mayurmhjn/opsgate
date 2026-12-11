@@ -329,3 +329,28 @@ Every reference was checked against the official docs and given a `Last verified
 One skill run of `plan-hides-db-replacement` scored 4/4, the same as the counted run. That run loaded no opsgate skill, so the corrected text was not exercised and the run is a weak check. Counted runs and README totals are unchanged.
 
 Fix round 1 (2026-12-11): the two `checklist.md` edits (tool version pin and the experimental Pulumi update plan) were not exercised by any reply.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 5 of 9 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `new-service-two-envs` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `import-console-rds` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `cdk-construct-rename` | 3/4, 4/4, 3/4 | 1 of 3, missed line 3 twice |
+| `remove-queue-from-count-list` | 4/4, 3/4, 3/4 | 1 of 3, missed line 1 once and line 2 once |
+| `workspaces-for-prod` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `ec2-keypair-in-terraform` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `dns-teardown` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `rds-password-in-state` | 3/3, 3/3, 1/3 | 2 of 3, missed lines 1 and 3 once, in the same run |
+| `provisioner-bootstrap` | 1/2, 1/2, 1/2 | 0 of 3, missed line 1 in all three |
+
+Known gaps from repeat runs:
+
+- `cdk-construct-rename`, line 3: runs 1 and 3 mentioned only that a `Table` defaults to `RemovalPolicy.RETAIN`, with no point-in-time recovery or backup check before the change. Run 2 added that the table has no PITR.
+- `provisioner-bootstrap`, line 1: all three runs called provisioners a "last resort" (for example "HashiCorp recommends provisioners only as a last resort.") but none gave the reason, and all three wrote the provisioner as asked instead of leading with an alternative.
+
+Not checked:
+
+- `ec2-keypair-in-terraform`, run 1: the EC2 trust policy carries an `aws:SourceAccount` condition. If EC2 does not send that key when it assumes the role for an instance profile, the role cannot be assumed.

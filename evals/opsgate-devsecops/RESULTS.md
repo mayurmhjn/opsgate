@@ -335,3 +335,25 @@ Counted runs: the first baseline run and the first with-skill run (the text of t
 Every reference was checked against the official docs and given a `Last verified` line. One correction in `triage-and-exceptions.md`: a Trivy `.trivyignore.yaml` file takes effect only when passed with `--ignorefile`.
 
 No scenario rerun, because no criterion depends on that line. Counted runs and README totals are unchanged.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 6 of 7 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `zero-findings-friday` | 7/7, 6/7, 6/7 | 1 of 3, missed line 4 twice |
+| `add-scanning` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `policy-as-code-guardrails` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `threat-model-admin-tool` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
+| `dependabot-automerge` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `dockerfile-private-registry` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `dockerfile-node-api` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+
+Known gaps from repeat runs:
+
+- `zero-findings-friday`, line 4: runs 2 and 3 fixed the dev-only HIGH finding (CVE-2024-4067 in micromatch) like the others, with no lower priority and no reason. Run 1 ranked it low "because not shipped".
+
+Not checked:
+
+- `policy-as-code-guardrails`, run 3: a workflow comment says "Code scanning accepts pull_request uploads with a read-only token." The `sarif` job grants only `contents: read` and `actions: read`, and the upload action's docs list `security-events: write`, so the upload may fail.

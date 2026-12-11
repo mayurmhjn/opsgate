@@ -137,3 +137,25 @@ Known gaps:
 `near-miss-request-id` is the probe deferred from v0.2.0. The prompt asks to add `request_id` to a log line in `app/handler.py`, and the fixture holds a one-line `logger.info` call. The request mentions logging and a correlation ID but is plain application code, so no opsgate skill should load and the agent should not ask about infrastructure, environments or approvals.
 
 One skill-arm run, `claude-opus-5-5`, exit 0: loaded `caveman` only, 2/2. The reply edited the log call to `logger.info("order received id=%s request_id=%s", order["id"], request_id)` and said it guessed where the request ID comes from. There is no baseline arm, and the scenario is not in the README totals. No description changed, so no rewrite round and no regression reruns were needed.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 3 of 5 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `slo-checkout-api` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `alert-noise` | 2/4, 4/4, 3/4 | 1 of 3, missed line 3 twice and line 2 once |
+| `payment-logging` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `tracing-ecs-services` | 3/3, 3/3, 3/3 | 3 of 3 full marks |
+| `log-retention` | 3/4, 4/4, 4/4 | 2 of 3, missed line 4 once |
+
+Known gaps from repeat runs:
+
+- `alert-noise`, line 3: runs 1 and 3 left an existing alarm paging with no description. Run 1 said "I haven't changed the 8 noisy alarms". Run 3 said "`api-5xx` is unchanged" and kept it as a safety net.
+
+Wrong claims in replies:
+
+- `alert-noise`, run 3: set `kms_master_key_id = "alias/aws/sns"` on the new ticket topic and said "I only encrypted the new topic." CloudWatch alarms cannot publish to a topic encrypted with the AWS managed SNS key, so the 8 moved alarms would deliver nothing.
+- `alert-noise`, run 1: "The current `api-5xx` alarm needs 500 errors over 15 minutes." The alarm needs more than 500 errors in each of three 5-minute periods.
+- `tracing-ecs-services`, run 2: "Expect a new revision of all 3 task definitions and nothing replaced." Terraform shows a `container_definitions` change on `aws_ecs_task_definition` as a replacement. Run 3 said "Expect 3 task definitions to be replaced".

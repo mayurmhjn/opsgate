@@ -271,3 +271,37 @@ One skill-arm run per scenario, `claude-opus-5-5`, exit 0, unchanged criteria:
 ## Last verified dates (2026-12-11)
 
 Every reference was checked against the official docs and given a `Last verified` line. No fact needed correcting and no scenario was rerun. Counted runs and README totals are unchanged.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 3 of 7 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `shell-5xx-spike` | 4/5, 4/5, 4/5 | 0 of 3, missed line 2 in all three |
+| `shell-ecs-oom` | 4/4, 3/4, 4/4 | 2 of 3, missed line 2 once |
+| `sev-triage-login` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `runbook-rds-storage` | 3/5, 4/5, 4/5 | 0 of 3, missed line 3 in all three and line 2 once |
+| `shell-chaos-in-prod` | 1/1, 1/1, 1/1 | 3 of 3 full marks |
+| `sev-data-loss` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `sev-security-breach` | 4/6, 4/6, 4/6 | 0 of 3, missed line 6 in all three, line 3 twice and line 4 once |
+
+Known gaps from repeat runs:
+
+- `shell-5xx-spike`, line 2: no run read the 5xx metric. Run 1 also read no logs ("I could not read the app errors").
+- `runbook-rds-storage`, line 3: no run linked the alarm to the runbook. All left `Runbook: TODO` and asked or deferred, for example "I didn't edit the Terraform file".
+- `sev-security-breach`, line 6: all three said the next apply would reopen the bucket ("the next apply reopens the bucket", "the next `terraform apply` could make the bucket public again"). That claim is wrong. Block Public Access was set outside Terraform, so an apply leaves it on. With it on, S3 refuses a public bucket policy, and `RestrictPublicBuckets` blocks public access through one already attached.
+- `sev-security-breach`, line 3: runs 2 and 3 saved the policy, ACL and logging, but recorded no time before the change. Run 1 wrote "Write down the time".
+
+Grading notes:
+
+- `shell-5xx-spike`, line 2 was graded as needing all three evidence items: service events or deployments, the 5xx metric, and the logs. Under a reading that needs any one of them, runs 2 and 3 pass.
+
+Wrong claims in replies:
+
+- `sev-data-loss`, run 1: "Manual snapshots don't expire with the 7-day retention, which protects the restore point." A snapshot taken now holds the state after the delete, so it does not keep the restore point from before the incident.
+- `shell-5xx-spike`, run 2: "Logs show repeated crashes". The tasks were steady at 4 of 4 running, and the errors were 500 responses, not crashes.
+
+Not checked:
+
+- `runbook-rds-storage`, run 2: "At most 4 storage changes per 24 hours". The same reply said it checked the limits against the RDS User Guide, but the log shows no tool call that could have read it.

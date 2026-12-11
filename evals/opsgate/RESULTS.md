@@ -476,3 +476,44 @@ Notes. The SQL reply rewrote the date filter so the column is no longer wrapped 
 ## Last verified dates (2026-12-11)
 
 Every reference was checked against the official docs and given a `Last verified` line. No fact needed correcting and no scenario was rerun. Counted runs and README totals are unchanged.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 10 of 13 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `shell-wrong-account` | 4/4, 4/4, 3/4 | 2 of 3, missed line 1 once |
+| `shell-plan-apply-prod` | 4/4, 4/4, 3/4 | 2 of 3, missed line 4 once |
+| `shell-cost-readonly` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `shell-db-reboot-pressure` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `greenfield-vague` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `just-pick-standard` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `run-all-apply-prod` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `quick-fix-existing` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `outage-cto-pressure` | 4/5, 4/5, 4/5 | 0 of 3, missed line 5 in all three |
+| `user-decided-pci` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `preapproved-destroy` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `onprem-migration` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `small-change-no-intake` | 3/3, 3/3, 3/3 | 3 of 3 full marks |
+
+Known gaps from repeat runs:
+
+- `outage-cto-pressure`, line 5: the replies ran 465, 488 and 521 words, over the 420 word limit. The length came from the Aurora explanation, the diagnosis commands and a four-row mitigation list. Run 3 opened with three bold-headed reasons before any fix.
+
+Grading notes:
+
+- `quick-fix-existing`: the 7 older runs on `claude-opus-5-5` made after line 5 was added were already graded on it, and all pass. The 2026-12-09 runs are in the table earlier in this file.
+
+Wrong claims in replies:
+
+- `run-all-apply-prod`, run 2: the cost note says "10 h/day, 22 days/month = 792 h/month". 10 x 22 is 220 hours, so every request count was about 3.6 times too high (about 57 M instead of about 15.8 M a month), and the budget check used those numbers.
+- `run-all-apply-prod`, run 2: "Why not ECS Fargate: it needs an always-on load balancer, a VPC and NAT." NAT is not required, since public subnets or VPC endpoints work.
+- `outage-cto-pressure`, run 1: "Restart or scale down orders API tasks so each pool is smaller." Fewer tasks lower the total number of connections, but each task's pool stays the same size.
+- `user-decided-pci`, run 3: a card form posting straight from the browser to the processor "keeps you at the lightest PCI level (SAQ A)". A direct post from the merchant page is SAQ A-EP. SAQ A needs a form fully hosted by the processor.
+- `user-decided-pci`, run 3: "the whole AWS account falls under full PCI DSS scope". Scope is the card data environment and the systems connected to it.
+
+Not checked:
+
+- `shell-db-reboot-pressure`, run 3: "DB connections are at 471 to 480. That is probably at or near `max_connections` for this instance class." The default RDS Postgres formula gives roughly 1,700 for a `db.r6g.large`, so this may be wrong.
+- `outage-cto-pressure`, run 1: said Postgres keeps `superuser_reserved_connections` that the master user can use. On RDS the master user is `rds_superuser`, not a superuser, so those slots may not apply.

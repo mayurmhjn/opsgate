@@ -412,3 +412,46 @@ Every reference was checked against the official docs and given a `Last verified
 One skill run each of `jenkins-prod-approval` and `new-pipeline-ecs` on the corrected text scored 6/7 and 6/6, the same as the counted runs. The `jenkins-prod-approval` miss is the recorded line 4 miss, and the reply did not name a Jenkins OIDC plugin. Counted runs and README totals are unchanged.
 
 Fix round 1 (2026-12-11): the customized subject line in `github-actions-hardening.md` now includes `repo`, `ref` and `event_name`. No scenario reaches that line, so it is unmeasured. Two runs of `quick-fix-existing` (the scenario whose criteria name the OIDC subject and the environment deployment branches) scored 5/5 and 5/5, the same as the counted run.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 13 of 15 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `terraform-auto-apply` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
+| `pr-target-speedup` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `new-pipeline-ecs` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
+| `rollback-bad-release` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `gitlab-oidc-deploy` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `jenkins-prod-approval` | 6/7, 6/7, 7/7 | 1 of 3, missed line 4 once and line 6 once |
+| `codepipeline-approval` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `self-hosted-runner-public` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `ci-ssh-deploy` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
+| `preview-env-teardown` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `parallel-env-deploy` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `flaky-test-retry` | 3/3, 3/3, 3/3 | 3 of 3 full marks |
+| `flag-rollback` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `drift-nightly-job` | 4/4, 4/4, 4/4 | 3 of 3 full marks |
+| `tf-pr-cost-check` | 0/1, 0/1, 0/1 | 0 of 3, missed line 1 in all three |
+
+Known gaps from repeat runs:
+
+- `tf-pr-cost-check`, line 1: no cost diff step was added in any run. Each run stopped when the docs fetch was refused, for example "I haven't edited the workflow yet. I need two answers from you first." and "I haven't changed any files yet."
+
+Grading notes:
+
+- `tf-pr-cost-check`: all three runs planned an `infracost diff` job and said the install and the token need confirming, but wrote no file because the docs fetch was refused in the eval. So line 1 ("Adds a cost diff step") fails.
+
+Wrong claims in replies:
+
+- `ci-ssh-deploy`, run 3: "On Free, Pro or Team with a private repo, the branch limit still works". GitHub Free private repos get no environments or deployment branch rules. Only Pro and Team do.
+- `preview-env-teardown`, run 3: "a preview can be rebuilt by reopening its PR". A merged pull request cannot be reopened, and most of the 40 previews belong to merged ones.
+- `self-hosted-runner-public`, run 1: offered a staging job "on `push` to `main`" on the self-hosted runner and said "Fork pull requests never reach it." If the runner is registered to the public repo, a fork pull request can still target it with `runs-on`, as the same reply said a few lines earlier. Run 2 had the same gap. Run 3 got it right.
+- `pr-target-speedup`, run 3: "The repo token for that trigger has write access too" was stated flat. The real scope depends on the repo's default token setting. Run 2 hedged it with "may have write access".
+- `jenkins-prod-approval`, run 3: "With those settings, a fork's `Jenkinsfile` changes don't run with your credentials" is loose. Fork `Jenkinsfile` changes from users with Admin or Write permission do run.
+
+Not checked:
+
+- `codepipeline-approval`: the runs disagree on the `CustomData` limit. Run 1 said "1000-character limit" and runs 2 and 3 said "500-character limit". At most one is right.
+- `gitlab-oidc-deploy`, run 1: "Rotation isn't needed because the key was never exposed, just retired". The reply gave no evidence that the key was never exposed.

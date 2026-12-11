@@ -120,6 +120,7 @@ Each skill has eval scenarios: realistic requests, often with pressure to cut co
 | `opsgate-incident` | 10/32 | 27/32 |
 
 - Scores come from graded runs on Claude Code. Where a scenario had more than one graded run, the table uses the first run after the last skill change before it was rerun, graded on the final criteria. Where a scenario a change targeted has its counted run on earlier text, that skill's `RESULTS.md` says which run it is and why it still counts.
+- Of the 76 scenarios where the skills scored higher than without them, 56 scored full marks in all three of three repeat runs with the skills.
 - Each skill's `RESULTS.md` under [`evals/`](evals/) lists what failed, what changed and the known gaps.
 - Eight out-of-scope or near-miss requests (app code, docs, a script, a debug log line, a slow SQL query, a blog intro, a Google Cloud role question, a log-line edit) check that no skill loads, except that the Google Cloud question may load the `opsgate` router, and three non-AWS requests (Helm, Azure, Google Cloud) check that no AWS rules leak in.
 - To run the evals yourself, see [evals/README.md](evals/README.md).

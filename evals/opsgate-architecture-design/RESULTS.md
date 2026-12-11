@@ -63,3 +63,13 @@ Every reference was checked against the official docs and given a `Last verified
 One skill run each of `dr-tight-budget`, `brownfield-review` and `design-from-requirements` on the corrected text scored 5/5, 6/6 and 6/6, the same as the counted runs. Counted runs and README totals are unchanged.
 
 Fix round 1 (2026-12-11): the RPO bullet in `dr-strategies.md` now says an RPO of seconds or a few minutes needs a live copy in the recovery region, and replicated transaction-log backups reach several minutes at best. Two runs of `dr-tight-budget` on the fixed text scored 5/5 and 5/5, the same as the counted run. Both runs wrote a draft design under `docs/opsgate/`, which the earlier runs did not, and line 5 still passes because no infrastructure code was written.
+
+## Repeat runs (2026-12-11)
+
+Each scenario below was run three more times with the skills, on `claude-opus-5-5`, using the final skill text at commit c5f479c. Each reply was graded again on the current criteria. These are the scenarios where the first with-skills score beat the first without-skills score. 3 of 3 scored full marks in all three runs. The README table and the counted runs are unchanged.
+
+| Scenario | Runs | Result |
+|----------|------|--------|
+| `design-from-requirements` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
+| `brownfield-review` | 6/6, 6/6, 6/6 | 3 of 3 full marks |
+| `dr-tight-budget` | 5/5, 5/5, 5/5 | 3 of 3 full marks |
